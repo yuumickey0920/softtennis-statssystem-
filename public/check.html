@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>動作チェック | TAKADA.st</title>
+<style>
+:root{--bg:#f0efea;--card:#fff;--tx:#1b1b1b;--sub:#777;--g:#3f8a45;--r:#d9534f;--bd:#e0ddd4}
+@media (prefers-color-scheme:dark){:root{--bg:#171917;--card:#222622;--tx:#ecf0ea;--sub:#98a398;--g:#58b062;--r:#e5675f;--bd:#343a34}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:720px;margin:0 auto;padding:12px}h1{font-size:18px}h2{font-size:15px;margin:18px 0 4px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 12px;margin:6px 0}
+.ok{color:var(--g);font-weight:700}.ng{color:var(--r);font-weight:700}.w{color:#e0a020;font-weight:700}.s{font-size:12px;color:var(--sub)}
+iframe{width:100%;height:78vh;border:2px solid var(--bd);border-radius:12px;background:#fff}
+button{font:inherit;padding:8px 12px;border-radius:9px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+a{color:inherit}
+</style></head><body><main>
+<h1>🧪 動作チェック</h1>
+<div class="s">サンプルデータ入りのアプリをこのページの中で動かして確認します。<b>本番のデータには一切触れません</b>（保存もされず、ページを閉じると消えます）。</div>
+<h2>① 自動テスト <button onclick="run()">もう一度実行</button></h2>
+<div id="res"><div class="c">アプリを読み込み中…</div></div>
+<h2>② 実際に操作して試す</h2>
+<div class="s">サンプル: 「サンプル大会」（場所 伊勢市営庭球場・大会モードON）と「同士討ち」を含む試合が入っています。試すこと→ 試合結果の天気カード／スタッツの「ポジション」ボタン／試合カードの落下点・リード/オール/ビハインド／イベント一覧の並び／📋進行表</div>
+<iframe id="f" title="アプリ（サンプルデータ）"></iframe>
+<p><a href="./">← 本番のアプリを開く</a></p>
+<script>
+function sample(){
+ var zs=["r1c1","r0c2","ob0c0","os2L","r3c1","ob1c1","r2c0","os0R","r1c2","r2c1"],sh=["ストローク","サービス","ボレー","スマッシュ"],ev=[];
+ function mk(id,evid,sb,seed){var log=[],z=0,sq=["A","B","A","A","B","A"];
+  sq.forEach(function(w){var pts=[w=="A"?"B":"A","A","A","A","B"].slice(0,5);var win=w;var ps=[];ps.push(w=="A"?"B":"A");for(var i=0;i<4;i++)ps.push(w);
+   ps.forEach(function(sd){var pl=sd=="A"?(z%2):2+(z%2),k=(z%5==0)?"e":"w",plE=k=="e"?(sd=="A"?2+(z%2):(z%2)):pl;var s=sh[(z+seed)%4];
+    log.push({pl:k=="e"?plE:pl,k:k=="e"?"e":"w",s:s,h:"",c:["クロス","ストレート","センター"][z%3],rc:"",sk:s=="サービス"?"":"",lp:zs[(z+seed)%zs.length],m:k=="e"?"ネット":"",f:1});z++})});
+  return{id:id,ev:evid,c:0,a:["山田 後","山田 前"],b:["丙 後衛","丁 前衛"],sa:"高田高校",sb:sb,g:"男子",n:7,log:log,dr:{f:1},d:Date.now()-seed*1000,e:Date.now()-seed*1000}}
+ var today=new Date(),iso=function(d){return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()},d1=new Date(today.getTime()-864e5*3),d2=new Date(today.getTime()-864e5*40);
+ var db={ev:[{id:"e1",name:"サンプル大会（個人戦）",date:iso(d1),place:"伊勢市営庭球場",tm:true},{id:"e2",name:"サンプル練習試合",date:iso(d2)},{id:"e3",name:"サンプル（同日・後から作成）",date:iso(d1)}],ms:[mk("m1","e1","他校高校",1),mk("m2","e1","高田高校",2),mk("m3","e2","別の高校",3)],pf:{},al:{}};
+ db.ev=[db.ev[1],db.ev[0],db.ev[2]];return db}
+function inject(html){var db=sample(),pre='<script>(function(){var M={};var sh={getItem:function(k){return Object.prototype.hasOwnProperty.call(M,k)?M[k]:null},setItem:function(k,v){M[k]=String(v)},removeItem:function(k){delete M[k]},key:function(i){return Object.keys(M)[i]||null},clear:function(){M={}}};Object.defineProperty(sh,"length",{get:function(){return Object.keys(M).length}});Object.defineProperty(window,"localStorage",{value:sh});Object.defineProperty(window,"sessionStorage",{value:sh});sh.setItem("st3",'+JSON.stringify(JSON.stringify(db))+');sh.setItem("st3e","e1");var of=window.fetch;window.fetch=function(u,o){if(String(u).indexOf("/api/")>=0&&String(u).indexOf("open-meteo")<0)return Promise.resolve(new Response("{}",{status:200,headers:{"content-type":"application/json"}}));return of.apply(this,arguments)};try{Object.defineProperty(navigator,"serviceWorker",{value:undefined})}catch(e){}})();<\/script>';return html.replace("<head>","<head>"+pre)}
+var T=[];
+function t(n,fn,hint){T.push({n:n,fn:fn,hint:hint})}
+function W(){return document.getElementById("f").contentWindow}
+t("イベントが日付の新しい順（同日は後から作った方が上）",function(w){var s=w.db.ev.slice().sort(w.evCmp).map(function(e){return e.id}).join();return[s=="e3,e1,e2",s]});
+t("落下点エリア: コート内12＋バック/サイドアウト14",function(w){var n=w.LZ.length,o=w.LZ.filter(function(z){return z.o}).length;return[n==26&&o==14,n+"エリア（アウト"+o+"）"]});
+t("落下点の名称（例: 手前・前・左サイドアウト）",function(w){var s=w.LPN("os2L");return[s=="手前・前・左サイドアウト",s]});
+t("落下点の選択図が描画できる",function(w){var s=w.landSel("ob0c0","sd");return[(s.match(/<rect/g)||[]).length>=27,"四角エリアを描画"]});
+t("1ゲーム中のポイント: リード/オール/ビハインド判定",function(w){var a=w.sitP({bp:[2,1]})+w.sitP({bp:[1,1]})+w.sitP({bp:[0,3]});return[a=="リードオールビハインド",a]});
+t("ポイント別のリード/オールの集計が出る",function(w){var P=w.allP(w.db.ms.slice(0,1)),h=w.leadP(P,P.filter(function(x){return x.pl<2}));return[h.indexOf("ポイント")>=0,h?"表示あり":"空"]});
+t("同名チームの相手が自チームの集計に入る",function(w){var A=w.agg(w.db.ms.filter(function(m){return m.ev=="e1"}),0,-1),k=Object.keys(A);return[k.indexOf("丙 後衛")>=0&&A["丙 後衛"].m==1,"対象: "+k.join("・")]});
+t("他校の相手は自チームに入らない（m1は他校高校）",function(w){var A=w.agg([w.db.ms[0]],0,-1);return[!A["丙 後衛"],Object.keys(A).join("・")]});
+t("ポジション絞り込み（後衛のみ）",function(w){var A=w.agg(w.db.ms.slice(0,1),0,0),k=Object.keys(A);return[k.length==1&&k[0]=="山田 後",k.join("・")]});
+t("サーブ種類の未指定はフラット扱い",function(w){var p=w.calc({a:["a","b"],b:["c","d"],n:7,log:[{pl:0,k:"w",s:"サービス",h:"",c:"",rc:"",lp:"",m:"",f:1}],dr:{}}).pts[0];return[p&&p.sk=="フラット",p&&p.sk]});
+t("進行表: 勝者の番号が積み番号に反映",function(w){var e={id:"x"},s=w.schOf(e);s.days=[{id:"d",label:"",cols:[{g:"",c:"1"}],rows:[{label:"1",cells:[{l:["2"],r:["3"]}]},{label:"2",cells:[{l:["1"],r:["2","3"]}]}]}];s.p={"d.0.0":{w:"r"}};var all=w.schAll(s),r=w.schRes(s,all,["2","3"]);return[r=="3","積み番号2/3 → "+r]});
+t("天気（場所と日付から取得・通信が必要）",function(w){var e=w.db.ev.find(function(x){return x.id=="e1"});return w.wxLoad(e).then(function(){return e.wx&&!e.wx.err?[true,w.WXC[e.wx.code]+" "+Math.round(e.wx.tmin)+"〜"+Math.round(e.wx.tmax)+"℃ 風"+e.wx.w.toFixed(1)+"m/s"]:[null,(e.wx&&e.wx.err)||"取得できませんでした（通信できない環境では未確認になります）"]})});
+t("シングルスの試合（選手1人ずつ）の得点計算・集計",function(w){var m={id:"s1",ev:"e1",c:1,a:["山田",""],b:["丙",""],sa:"高田高校",sb:"他校",sg:true,g:"男子",n:7,log:[0,2,0,0,2,0,0,0].map(function(p,i){return{pl:p,k:"w",s:"ストローク",h:"",c:"",rc:"",sk:"",lp:"",m:"",f:1}}),dr:{f:1}},c=w.calc(m),A=w.agg([m],0,-1);return[c.pts.length==8&&A["山田"]&&A["山田"].tot==8&&!A[""],"得点 "+c.pts.length+"本／集計: "+Object.keys(A).join("・")]});
+t("1試合のゲーム数（5/7/9）を試合ごとに変更できる",function(w){return[typeof w.edF=="function"&&w.edF({id:"x",a:["a",""],b:["b",""],sa:"高田高校",sb:"x",n:9,sg:true,log:[]}).indexOf('id="en_"')>=0,"試合の編集画面にゲーム数の選択欄"]});
+t("イベント名・日付・場所・ゲーム数の編集",function(w){return[typeof w.evEdit=="function","イベント画面上部の ✏️編集 ボタン"]});
+async function run(){var el=document.getElementById("res");el.innerHTML="";var w=W();if(!w||!w.evCmp){el.innerHTML='<div class="c ng">アプリの読み込みに失敗しました</div>';return}
+ for(var i=0;i<T.length;i++){var x=T[i],r;try{r=await x.fn(w)}catch(e){r=[false,"エラー: "+(e&&e.message)]}var c=r[0]===true?"ok":r[0]===null?"w":"ng";el.insertAdjacentHTML("beforeend",'<div class="c"><span class="'+c+'">'+(r[0]===true?"✔ OK":r[0]===null?"－ 未確認":"✘ NG")+"</span> "+x.n+'<div class="s">'+String(r[1]).replace(/</g,"&lt;")+"</div></div>")}}
+fetch("./index.html",{cache:"no-store"}).then(function(r){return r.text()}).then(function(h){var f=document.getElementById("f");f.onload=function(){setTimeout(run,600)};f.srcdoc=inject(h)}).catch(function(){document.getElementById("res").innerHTML='<div class="c ng">index.html を読み込めませんでした（デプロイした環境で開いてください）</div>'});
+</script></main></body></html>
