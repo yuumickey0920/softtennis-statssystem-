@@ -7,8 +7,9 @@ var TZF=[
 {k:"p3",l:"3ペア点取り戦（標準）",kinds:["d","d","d"],need:2,comp:"ダブルス3ペア（計6名）",rule:"2対戦先取で勝利（予選リーグは3対戦すべて行う場合あり）"},
 {k:"ds2",l:"2複1単（3対戦）",kinds:["d","s","d"],need:2,comp:"ダブルス2ペア＋シングルス1名（計5名）",rule:"2対戦先取で勝利（第1ダブルス→シングルス→第2ダブルスの順など）"},
 {k:"p5",l:"5ペア点取り戦",kinds:["d","d","d","d","d"],need:3,comp:"ダブルス5ペア（計10名）",rule:"3対戦先取で勝利"},
+{k:"p4s",l:"4複1単（3戦目シングルス）",kinds:["d","d","s","d","d"],need:3,comp:"ダブルス4ペア＋シングルス1名（計9名）",rule:"3対戦先取で勝利（第1ダブルス→第2ダブルス→シングルス→第3ダブルス→第4ダブルスの順）"},
 {k:"wn",l:"勝ち抜き戦",wn:1,comp:"3〜5ペア",rule:"勝ったペアが次の相手と連戦し、相手チーム全員を倒した方が勝利"}];
-var TZS={p3:"3ペア",ds2:"2複1単",p5:"5ペア",wn:"勝ち抜き"},
+var TZS={p3:"3ペア",ds2:"2複1単",p5:"5ペア",p4s:"4複1単",wn:"勝ち抜き"},
  TZO=["ダブルス→シングルス→ダブルス","シングルス→ダブルス→ダブルス","ダブルス→ダブルス→シングルス"],
  TZK=[["d","s","d"],["s","d","d"],["d","d","s"]],
  TZSOLO="個人戦（単発の試合）",TZTEAM="団体戦",TZALL=["勝敗決定で終了","最後まで行う"],TZWN=["3ペア","4ペア","5ペア"],
@@ -33,7 +34,7 @@ function tzMeta(ms){var z=ms.reduce(function(a,m){return!a||m.d>a.d?m:a},null).t
 function tzSideWin(m,T){var o=calc(m).over;if(!o)return 0;return(m.sa==T.sa||m.sb!=T.sa)?o:3-o}
 function tzLeft(m,T){return m.sa==T.sa||m.sb!=T.sa}
 function tzLab(z){var i=z.i||0;if(z.f=="wn")return"第"+(i+1)+"戦";
- if(z.f=="ds2"){var k=(z.sl||[]).map(function(s){return s.k}),n=0,j;for(j=0;j<=i&&j<k.length;j++)if(k[j]=="d")n++;return k[i]=="s"?"シングルス":"第"+n+"ダブルス"}
+ if(z.f=="ds2"||z.f=="p4s"){var k=(z.sl||[]).map(function(s){return s.k}),n=0,j;for(j=0;j<=i&&j<k.length;j++)if(k[j]=="d")n++;return k[i]=="s"?"シングルス":"第"+n+"ダブルス"}
  return"第"+(i+1)+"対戦"}
 function tzState(id){var ms=tzMembers(id);if(!ms.length)return null;
  var T=tzMeta(ms),F=tzF(T.f)||TZF[0],S={T:T,F:F,ms:ms,wA:0,wB:0,slots:[],next:null,live:null,decided:false,finished:false,winner:0},
