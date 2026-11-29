@@ -24,8 +24,8 @@ var anPl0=plist;plist=function(l){var o=anPl0(l);Object.keys(o).forEach(function
 /* ---- ランク（個人・ペア／ダブルス・シングルス別） ---- */
 function anPairKey(m,t){var n=(t?m.b:m.a).filter(function(x){return String(x||"").trim()&&!/未入力/.test(x)});if(m.sg||n.length<2)return null;
  var sch=AL(PSc(m,t*2)+"|"+(t?m.b:m.a)[0]),school=sch.slice(0,sch.indexOf("|")),names=[0,1].map(function(i){var k=AL(PSc(m,t*2+i)+"|"+(t?m.b:m.a)[i]);return k.slice(k.indexOf("|")+1)}).sort();
- return{k:school+"|"+names.join("・"),s:school,n:names.join("・")}}
-function anPairs(l){var o={};l.forEach(function(m){[0,1].forEach(function(t){var x=anPairKey(m,t);if(!x)return;var p=o[x.k]=o[x.k]||{k:x.k,s:x.s,n:x.n,r:[]};p.r.push({m:m,t:t,i:-1})})});return o}
+ return{k:school+"|"+names.join("・"),s:school,n:names.join("・"),m:names}}
+function anPairs(l){var o={},M=pbMap();l.forEach(function(m){[0,1].forEach(function(t){var x=anPairKey(m,t);if(!x)return;var p=o[x.k]=o[x.k]||{k:x.k,s:x.s,n:pbOrder(M,x.m).join("・"),r:[]};p.r.push({m:m,t:t,i:-1})})});return o}
 function anEnt(nmOf){var c={};AN_IT.forEach(function(it){c[it.k]={w:0,n:0}});c.atk={w:0,n:0};c.def={w:0,n:0};c.clu={w:0,n:0};return{c:c,sh:{},co:{},vn:0,boys:0,girls:0}}
 function anCount(E,m,P,nm){var c=E.c,pair=nm===null;(m.g||"男子")=="女子"?E.girls++:E.boys++;
  P.forEach(function(x){
@@ -65,7 +65,7 @@ function anBox(k,pair,kind){var R=anRanks(kind,pair)[k];if(!R)return"";
 function anDeco(html){var t=document.createElement("div"),pl=null;t.innerHTML=html;[].forEach.call(t.querySelectorAll("div.card[data-k]"),function(e){e.insertAdjacentHTML("beforeend",anBadges(e.getAttribute("data-k")))});return t.innerHTML}
 function anKindBar(){return'<div class="row" style="margin:0 0 8px">'+[["d","ダブルス成績"],["s","シングルス成績"]].map(function(x){return'<button class="'+(anKind==x[0]?"blk":"")+'" style="padding:10px" onclick="anKind=\''+x[0]+'\';anWho=\'\';spl=null;render()">'+x[1]+"</button>"}).join("")+"</div>"}
 
-/* 選手一覧: 選手は種目に関係なく並べ、勝敗は両方、詳しい成績は選んだ種目で表示 */
+/* 選手一覧: 選手は種目に関係なく並べ、勝敗はダブルスのみ、詳しい成績は選んだ種目で表示 */
 function anRec(p,k){var w=0,l=0;p.r.forEach(function(q){if(!anIsKind(q.m,k))return;var o=calc(q.m).over;if(o)o==q.t+1?w++:l++});return w+"勝"+l+"敗"}
 var anPSO0=PSO;PSO=function(){return anPSO0.apply(this,arguments).map(function(o){if(!o.f)return o;var f=o.f,n={};Object.keys(o).forEach(function(k){n[k]=o[k]});n.f=function(p){var r=p.r.filter(function(q){return anIsKind(q.m,anKind)});if(!r.length)return null;return f({k:p.k,n:p.n,s:p.s,r:r})};return n})};
 var anPP0=pallPts;pallPts=function(p){return anPP0({k:p.k,n:p.n,s:p.s,r:p.r.filter(function(q){return anIsKind(q.m,anKind)})})};
@@ -74,7 +74,7 @@ function anPairHtml(){var l=anWith("d",function(){return L()}),o=anPairs(l),q=pq
  if(!ks.length)return'<div class="card small">該当するペアがいません。</div>';
  return ks.map(function(k){var p=o[k],on=anPK==k;return'<div class="card" style="cursor:pointer;margin-bottom:6px" data-p="'+esc(k)+'" onclick="anPK=anPK==this.dataset.p?null:this.dataset.p;fl()"><div class="rk"><div><b>'+esc(p.n)+'</b><div class="small">🏫 '+esc(p.s)+" ・ "+p.r.length+'試合</div></div><span class="big" style="font-size:18px">'+anRec(p,"d")+"</span></div>"+anBadges(k,true)+(on?anBox(k,true)+anWith("d",function(){var P=[];p.r.forEach(function(q){P=P.concat(persp(calc(q.m).pts,q.t))});return P.length?'<div onclick="event.stopPropagation()">'+detail(P,P.filter(function(x){return x.pl<2}))+"</div>":""}):"")+"</div>"}).join("")}
 var anH0=plHtml;plHtml=function(){anC={};if(anPM)return anPairHtml();var self=this,args=arguments,all=plist(L()),t=document.createElement("div");t.innerHTML=anH0.apply(self,args);
- [].forEach.call(t.querySelectorAll("div.card[data-k]"),function(e){if(!e.querySelector(".rk"))return;var k=e.getAttribute("data-k"),p=all[k],big=e.querySelector(".rk .big");if(p&&big){var sub=big.querySelector("div");big.innerHTML='<div style="font-size:15px;white-space:nowrap">複 '+anRec(p,"d")+'</div><div style="font-size:15px;white-space:nowrap">単 '+anRec(p,"s")+"</div>";if(sub)big.appendChild(sub)}e.insertAdjacentHTML("beforeend",anBadges(k))});return t.innerHTML};
+ [].forEach.call(t.querySelectorAll("div.card[data-k]"),function(e){if(!e.querySelector(".rk"))return;var k=e.getAttribute("data-k"),p=all[k],big=e.querySelector(".rk .big");if(p&&big){var sub=big.querySelector("div");big.innerHTML='<div style="font-size:16px;white-space:nowrap">'+(anKind=="s"?"複 ":"")+anRec(p,"d")+"</div>";if(sub)big.appendChild(sub);var info=e.querySelector(".rk .small");if(info)info.textContent=info.textContent.replace(/\d+試合/,(anKind=="s"?"複":"")+p.r.filter(function(q){return anIsKind(q.m,"d")}).length+"試合")}e.insertAdjacentHTML("beforeend",anBadges(k))});return t.innerHTML};
 var anVP0=vPl;vPl=function(){var h=anVP0.apply(this,arguments);return anModeBar()+h};
 var anS0=schPl;schPl=function(){anC={};return anDeco(anS0.apply(this,arguments))};
 var anD0=plDetail;plDetail=function(k,l){var self=this;if(typeof SHARE!="undefined"&&SHARE)return anD0.call(self,k,l);
@@ -82,7 +82,7 @@ var anD0=plDetail;plDetail=function(k,l){var self=this;if(typeof SHARE!="undefin
   if(!h)return'<div class="card small" style="margin:0 0 9px;border-color:var(--ac)">'+lab+"の試合はまだありません。上の「ダブルス成績／シングルス成績」で切り替えられます。</div>";
   var pairs="";if(kind=="d"){var o=anPairs(db.ms.filter(function(m){return!m.sg})),nm=k.slice(k.indexOf("|")+1),sch=k.slice(0,k.indexOf("|")),ks=Object.keys(o).filter(function(x){return o[x].s==sch&&o[x].n.split("・").indexOf(nm)>=0}).sort(function(a,b){return o[b].r.length-o[a].r.length});
    if(ks.length)pairs='<details class="card" style="margin:8px 0;padding:8px" onclick="event.stopPropagation()"><summary><b>👥 組んだペアのランク（'+ks.length+"組）</b></summary>"+ks.map(function(x){return'<div style="border-top:1px solid var(--bd);padding:6px 0"><b>'+esc(o[x].n)+'</b> <span class="small">'+anRec(o[x],"d")+"</span>"+anBadges(x,true)+"</div>"}).join("")+"</details>"}
-  return h.replace("</span>",'</span><div class="small"><b>'+lab+"の成績</b></div>"+anBox(k,false,kind)+pairs)})};
+  return h.replace("</span>",'</span>'+piHtml(k,kind)+'<div class="small"><b>'+lab+"の成績</b></div>"+anBox(k,false,kind)+pairs)})};
 if(typeof drawPlayer=="function"){var anDP0=drawPlayer;drawPlayer=function(){var s=this,a=arguments;return anWith(anKind,function(){return anDP0.apply(s,a)})}}
 
 /* 成績の画面には種目の切り替えを出し、選んだ種目だけで集計する */
@@ -119,13 +119,13 @@ function anTop(o,title){var f=function(good,head,col){var ks=anPick(o,good);retu
 /* ---- 相性タブ ---- */
 function anOwn(){var o=plist(db.ms.filter(GF));return Object.keys(o).filter(function(k){return o[k].s==OUR}).sort(function(a,b){return fkey(o[a].s,o[a].n).localeCompare(fkey(o[b].s,o[b].n),"ja")}).map(function(k){return o[k]})}
 function vAisho(){return anWith(anKind,anAisho)}
-function anAisho(){anC={};var own=anOwn(),me=own.filter(function(p){return p.k==anWho})[0],
+function anAisho(){anC={};var PM=pbMap(),own=anOwn(),me=own.filter(function(p){return p.k==anWho})[0],
  list=me?me.r:db.ms.filter(function(m){return GF(m)&&MN(m)}).map(function(m){return{m:m,t:0}}),
  mine=me?me.s:OUR,T={},C={},P={},PR={},Y={},H={},R=anRanks(anKind),total=0;
  list.forEach(function(q){var op=anOpp(q);if(!op.school||op.school==mine||op.school==OUR||!calc(q.m).over)return;total++;
   anAdd(T,op.school,q);anAdd(C,anCatOf(op.school),q);
   op.names.forEach(function(x){anAdd(P,x.n+"（"+op.school+"）",q)});
-  if(op.names.length>1)anAdd(PR,op.names.map(function(x){return x.n}).join("・")+"（"+op.school+"）",q);
+  if(op.names.length>1)anAdd(PR,pbOrder(PM,op.names.map(function(x){return x.n})).join("・")+"（"+op.school+"）",q);
   var hs={},ys={};op.names.forEach(function(x){var i=x.k.indexOf("|"),hand=PF(x.k.slice(0,i),x.k.slice(i+1)).h;if(hand)hs[hand+"利きの選手がいる相手"]=1;
    var r=R[x.k];if(r)AN_ALL.forEach(function(it){var g=r.r[it.k].rank;if(g=="S"||g=="A")ys[it.n+"が強い（S・A）選手がいる相手"]=1})});
   Object.keys(hs).forEach(function(k){anAdd(H,k,q)});Object.keys(ys).forEach(function(k){anAdd(Y,k,q)});
