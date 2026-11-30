@@ -13,10 +13,11 @@ export async function POST(req: Request) {
     return Response.json({ error: "試行回数が多すぎます。10分ほど待ってからお試しください" }, { status: 429, headers: noStore })
   }
   await ensureSchema()
+  const keep = body?.keep !== false
   const ac = adminCode()
   if (ac && same(raw, ac)) {
     clearFail(ip)
-    return Response.json({ role: "admin", token: mint("A") }, { headers: noStore })
+    return Response.json({ role: "admin", token: mint("A", undefined, undefined, keep) }, { headers: noStore })
   }
   const r = await pool.query("SELECT id, name, code FROM st_teams WHERE code = $1", [normCode(raw)])
   const t = r.rows[0]
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
   clearFail(ip)
   const view = body?.view === true
   return Response.json(
-    { role: view ? "view" : "team", token: mint(view ? "v" : "t", t.id, t.code), team: { id: t.id, name: t.name } },
+    { role: view ? "view" : "team", token: mint(view ? "v" : "t", t.id, t.code, keep), team: { id: t.id, name: t.name } },
     { headers: noStore },
   )
 }

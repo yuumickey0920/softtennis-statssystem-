@@ -49,8 +49,9 @@ function verify(tok: string): any | null {
 }
 
 /** トークン発行。チーム用はチームコードの指紋(cv)を含め、コード変更で自動的に失効する */
-export function mint(k: Kind, tid?: string, code?: string): string {
-  const p: any = { k, exp: Date.now() + (k === "A" ? 7 : 30) * DAY }
+export function mint(k: Kind, tid?: string, code?: string, keep = true): string {
+  // keep=false（ログイン情報を保持しない）のトークンは1日で失効
+  const p: any = { k, exp: Date.now() + (keep ? (k === "A" ? 7 : 30) : 1) * DAY }
   if (tid) p.tid = tid
   if (k === "t" || k === "v") p.cv = fp("team:" + code)
   if (k === "a" || k === "A") p.ac = fp("admin:" + adminCode())
