@@ -2011,7 +2011,10 @@ function rsRound(rd){var s=String(rd||"").normalize("NFKC").replace(/\s/g,""),x;
  if(x=s.match(/^(\d+)回戦/))return{k:"n",n:+x[1]};return null}
 function rsName(n){return String(n||"").trim()&&!/未入力|^(後衛|前衛|選手)[AB]$/.test(n)}
 function rsPlayers(m,t){return((t?m.b:m.a)||[]).map(function(n,i){return rsName(n)?AL(PSc(m,t*2+i)+"|"+n):null}).filter(Boolean)}
-/* 戻り値: [{ev,type,g,tr,rank,name,school,players:[選手キー],pair:ペアキー|null}] */
+/* 同じ順位内の並び順: 「負かした相手の順位 → その相手を負かした相手の順位 → …」で比べる */
+function rsKey(d,s){var k=[],seen={};while(s&&d.side[s]&&!seen[s]){seen[s]=1;k.push(d.side[s].rank);s=d.side[s].by}return k}
+function rsCmp(a,b){for(var i=0;i<Math.max(a.length,b.length);i++){var x=i<a.length?a[i]:1e4,y=i<b.length?b[i]:1e4;if(x!=y)return x-y}return 0}
+/* 戻り値: [{ev,type,g,tr,rank,ord,name,school,players:[選手キー],pair:ペアキー|null}] */
 function rsData(){var D={},M=pbMap(),ties={},GR=rsGroups();
  function div(ev,type,g,st){st=String(st||"").normalize("NFKC").replace(/\s/g,"");if(/リーグ/.test(st))return null;var gr=GR[ev]||{ids:[ev],name:""};ev=gr.ids[gr.ids.length-1];var tr=/位T$/.test(st)?st:"",k=[ev,type,g||"男子",tr].join("|");return D[k]||(D[k]={ev:ev,ids:gr.ids,name:gr.name,type:type,g:g||"男子",tr:tr,list:[],side:{}})}
  function side(d,key,name,school,players,pair){var s=d.side[key]||(d.side[key]={name:name,school:school,players:{},pair:pair,rank:999});players.forEach(function(p){s.players[p]=1});return key}
@@ -2028,11 +2031,11 @@ function rsData(){var D={},M=pbMap(),ties={},GR=rsGroups();
  var out=[];
  Object.keys(D).forEach(function(k){var d=D[k],late=false,N=0;
   d.list.forEach(function(c){if(c.r.k=="n")N=Math.max(N,c.r.n);else late=true});
-  function put(s,v){if(s&&d.side[s])d.side[s].rank=Math.min(d.side[s].rank,v)}
+  function put(s,v,by){var x=s&&d.side[s];if(!x||v>x.rank)return;x.rank=v;if(by)x.by=by}
   d.list.forEach(function(c){if(!c.w)return;var k2=c.r.k;
-   if(k2=="f"){put(c.w,1);put(c.l,2)}else if(k2=="sf")put(c.l,3);else if(k2=="3rd"){put(c.w,3);put(c.l,3)}else if(k2=="qf")put(c.l,4);
-   else put(c.l,late&&c.r.n>=N-1?(c.r.n==N?5:6):100-c.r.n)});
-  Object.keys(d.side).forEach(function(s){var x=d.side[s];if(x.rank<999)out.push({ev:d.ev,ids:d.ids,evName:d.name,type:d.type,g:d.g,tr:d.tr,rank:x.rank,name:x.name,school:x.school,players:Object.keys(x.players),pair:x.pair})})});
+   if(k2=="f"){put(c.w,1);put(c.l,2,c.w)}else if(k2=="sf")put(c.l,3,c.w);else if(k2=="3rd"){put(c.w,3);put(c.l,3)}else if(k2=="qf")put(c.l,4,c.w);
+   else put(c.l,late&&c.r.n>=N-1?(c.r.n==N?5:6):100-c.r.n,c.w)});
+  Object.keys(d.side).forEach(function(s){var x=d.side[s];if(x.rank<999)out.push({ev:d.ev,ids:d.ids,evName:d.name,type:d.type,g:d.g,tr:d.tr,rank:x.rank,ord:rsKey(d,s),name:x.name,school:x.school,players:Object.keys(x.players),pair:x.pair})})});
  return out}
 var RS_TY={d:"ダブルス",s:"シングルス",t:"団体"},RS_ORD={t:0,d:1,s:2};
 function rsEvName(id){var e=db.ev.find(function(x){return x.id==id});return e?e.name:"(不明な大会)"}
@@ -2047,7 +2050,7 @@ function rsLines(l,max){var s=rsSort(l);if(!s.length)return"";var h=s.slice(0,ma
 function rsRow(x){var our=x.school==OUR;return'<div class="br" style="align-items:baseline;gap:8px'+(our?";background:rgba(63,138,69,.14);border-radius:6px":"")+'"><span style="width:104px;flex:none;white-space:nowrap">'+rsIcon(x.rank)+" <b>"+rsTitle(x.rank)+'</b></span><span style="flex:1;min-width:0">'+esc(x.name)+(x.type=="t"?"":' <span class="small">'+esc(x.school)+"</span>")+"</span></div>"}
 function rsEvCard(){var l=rsData().filter(function(x){return x.ids.indexOf(eid)>=0&&(!gd||x.g==gd)});if(!l.length)return"";
  var G={};l.forEach(function(x){var k=RS_ORD[x.type]+"|"+(x.g=="男子"?0:1)+"|"+x.tr;(G[k]||(G[k]=[])).push(x)});
- return'<div class="card" data-rs="ev"><b>🏆 主な戦績</b>'+(l[0].ids.length>1?' <span class="small">'+esc(l[0].evName)+"（"+l[0].ids.length+"日間の通算）</span>":"")+Object.keys(G).sort().map(function(k){var a=G[k].sort(function(p,q){return p.rank-q.rank||(p.school==OUR?0:1)-(q.school==OUR?0:1)}),f=a[0],
+ return'<div class="card" data-rs="ev"><b>🏆 主な戦績</b>'+(l[0].ids.length>1?' <span class="small">'+esc(l[0].evName)+"（"+l[0].ids.length+"日間の通算）</span>":"")+Object.keys(G).sort().map(function(k){var a=G[k].sort(function(p,q){return rsCmp(p.ord,q.ord)||(p.school==OUR?0:1)-(q.school==OUR?0:1)}),f=a[0],
    hide=a.filter(function(x){return x.rank>6&&x.school!=OUR}),show=a.filter(function(x){return hide.indexOf(x)<0});
   return'<div class="small" style="margin-top:8px"><b>'+f.g+RS_TY[f.type]+(f.tr?"（"+esc(f.tr)+"）":"")+"</b></div>"+show.map(rsRow).join("")+(hide.length?'<details><summary class="small">他チームの回戦敗退（'+hide.length+"）</summary>"+hide.map(rsRow).join("")+"</details>":"")}).join("")+"</div>"}
 /* 2日目以降の試合結果画面には、前の日の試合結果を引き続き表示する */
