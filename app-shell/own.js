@@ -1,10 +1,10 @@
 /* ---- v26: 別の所属で入力した記録も、自チームの選手なら自チームの結果として扱う ＋ クラブチーム欄 ----
    ・統合済み（db.al）の記録と、プロフィールの出身校・クラブチームが自チームの選手は、確認なしで自チーム扱い。
    ・未統合で「同じ名前」かつ出身校・クラブチームが一致する記録は、確認してから統合する。
-   ・db.pf[キー].cb = クラブチーム（複数は「、」区切り） */
+   ・db.pf[キー].cb = クラブチーム（複数は「/」区切り） */
 var OB_F=["jh","hs","un","cb"],OB_LB={jh:"出身中学",hs:"出身高校",un:"出身大学",cb:"クラブチーム"};
 var obSc0=ssSc;ssSc=function(f,s){return f=="cb"?ssNz(s):obSc0(f,s)};
-function obParts(f,v){return(f=="cb"?String(v||"").split(/[、,，\/／]/):[String(v||"")]).map(function(x){return x.trim()}).filter(Boolean)}
+function obParts(f,v){return(f=="cb"?String(v||"").split(/[\/／]/):[String(v||"")]).map(function(x){return x.trim()}).filter(Boolean)}
 /* プロフィール o の出身校・クラブに school があれば、その項目 */
 function obHit(o,school){var r=null;OB_F.forEach(function(f){obParts(f,o[f]).forEach(function(v){var a=ssSc(f,v);if(!r&&a&&a==ssSc(f,school))r={f:f,v:v}})});return r}
 function obOwnKey(k){var a=AL(k);return a.indexOf(OUR+"|")==0||!!obHit((db.pf&&db.pf[a])||{},OUR)}
