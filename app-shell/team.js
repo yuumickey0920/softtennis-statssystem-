@@ -213,7 +213,9 @@ function tzResTop(){
  var w=0,l=0,h="";
  ids.forEach(function(id){var S=tzState(id);if(!S||!S.finished)return;var T=S.T;if(T.sa!=OUR&&T.sb!=OUR)return;(S.winner==1?T.sa:T.sb)==OUR?w++:l++});
  h+='<div class="card"><b>🏸 団体戦の結果</b>'+((w+l)?' <span class="small">'+OUR+" "+w+"勝 "+l+"敗（団体戦）</span>":"");
- ids.forEach(function(id){var S=tzState(id),T=S.T,rl=[T.st,T.rd].filter(Boolean).join(" ");
+ var mine=function(id){var T=tzState(id).T;return T.sa==OUR||T.sb==OUR||tzMembers(id).some(spOwnM)};
+ ids.slice().sort(function(a,b){return(mine(a)?0:1)-(mine(b)?0:1)}).forEach(function(id,i,s){var S=tzState(id),T=S.T,rl=[T.st,T.rd].filter(Boolean).join(" ");
+  if(!i||mine(s[i-1])!=mine(id))h+='<div data-sp="1" style="font-weight:700;margin-top:8px">'+SP_M[mine(id)?0:1]+"</div>";
   h+='<div style="border-top:1px solid var(--bd);padding:8px 0"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><div style="min-width:0"><b>'+esc(T.sa)+" "+S.wA+" - "+S.wB+" "+esc(T.sb)+'</b> <span class="small">'+(S.finished?"🏆 "+esc(S.winner==1?T.sa:T.sb)+" 勝利":"進行中")+'</span><div class="small">'+esc(S.F.l)+(rl?" ／ "+esc(rl):"")+(T.g?" ／ "+T.g:"")+"</div></div>"+tzBtn("開く","tb=0;tzGoTie(\\'"+id+"\\')")+"</div>"+
   S.slots.filter(function(s){return s.m}).map(function(s){var sd=tzSides(s.m,T),wv=tzSideWin(s.m,T);return'<div style="display:flex;justify-content:space-between;gap:6px;font-size:13px;margin-top:3px"><span style="min-width:0">'+esc(tzLab({f:T.f,sl:T.sl,i:s.i}))+" "+esc(tzNm(sd.a))+' <span class="small">vs</span> '+esc(tzNm(sd.b))+'</span><b style="white-space:nowrap;color:var(--'+(wv==1?"a":wv==2?"b":"sub")+')">'+(wv==1?"○ ":wv==2?"● ":"")+sd.ga+"-"+sd.gb+(fgPt(s.m,!tzLeft(s.m,T))?fgDiv(fgPt(s.m,!tzLeft(s.m,T))):"")+"</b></div>"}).join("")+"</div>"});
  return h+"</div>"}

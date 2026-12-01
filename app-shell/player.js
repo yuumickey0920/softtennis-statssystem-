@@ -81,14 +81,18 @@ function lzArrow(a,b,col,w,id){return'<defs><marker id="'+id+'" markerWidth="5" 
 function lzDot(p,col,s){return'<g pointer-events="none"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="10" fill="'+col+'" stroke="#fff" stroke-width="1.5"/><text x="'+p[0]+'" y="'+(p[1]+3.5)+'" font-size="10" text-anchor="middle" fill="#fff">'+s+"</text></g>"}
 function lzFrame(c){return'<svg viewBox="-8 -18 336 496" style="width:100%;max-width:300px;display:block;margin:4px auto">'+courtLines()+'<text x="160" y="-5" font-size="8" text-anchor="middle" fill="var(--sub)" pointer-events="none">奥（相手コート）</text><text x="160" y="470" font-size="8" text-anchor="middle" fill="var(--sub)" pointer-events="none">手前（自コート）</text>'+c+"</svg>"}
 var LZ_HC="#2f6fd0",LZ_LC="#e8453c";
+/* ネットミス: 打った位置からコースの方向へ進み、ネットの上で止まる点（打つ側が奥なら左右・前後を反転して計算） */
+function lzNetEnd(hp,c){if(!LZM[hp]||!CG[c])return null;var a=lzXY(hp),far=a[1]<230,ax=far?320-a[0]:a[0],ay=far?460-a[1]:a[1],x=ax+(CG[c][2]-ax)*(ay-230)/(ay-60);return[+(far?320-x:x).toFixed(1),far?228.5:231.5]}
+function lzNetBar(b){return'<line data-net="1" x1="'+(b[0]-9)+'" y1="230" x2="'+(b[0]+9)+'" y2="230" stroke="#d9534f" stroke-width="5" pointer-events="none"/>'}
 landSel=function(cur,fn){var d=lzDraft(fn),hp=LZM[d.hp]?d.hp:"",lp=LZM[cur]?cur:"",hm=lzMode[fn]=="hp",c="";
  LZ.forEach(function(z){var h=hp==z.id,l=lp==z.id,on=hm?h:l,col=h&&(hm||!l)?LZ_HC:LZ_LC;
   c+='<rect data-z="'+z.id+'" x="'+z.x+'" y="'+z.y+'" width="'+z.w+'" height="'+z.h+'" pointer-events="all" fill="'+(h||l?col:z.o?"#999":"#fff")+'" fill-opacity="'+(on?".45":h||l?".2":z.o?".10":"0")+'" stroke="'+(hm?LZ_HC:LZ_LC)+'" stroke-width="'+(on?2.5:z.o?1:1.2)+'" stroke-dasharray="'+(z.o?"3 2":"")+'" style="cursor:pointer" onclick="lzTap(\''+fn+"','"+z.id+"')\"/>"+(z.o&&z.id.indexOf("ob")==0?lzTxt(z,{c:"var(--sub)",s:hm?"後ろ":"アウト"}):"")});
  var same=hp&&hp==lp,a=hp?lzXY(hp,same?-12:0):null,b=lp?lzXY(lp,same?12:0):null;
- if(a&&b&&!same)c+=lzArrow(a,b,"#e0a020",3,"lzs");if(a)c+=lzDot(a,LZ_HC,"打");if(b)c+=lzDot(b,LZ_LC,"落");
+ var net=d.k=="e"&&d.m=="ネット",ne=net&&hp?lzNetEnd(hp,d.c):null;
+ if(ne)c+=lzArrow(a,ne,"#d9534f",3,"lzn"+(++lzUid))+lzNetBar(ne);else if(a&&b&&!same)c+=lzArrow(a,b,"#e0a020",3,"lzs");if(a)c+=lzDot(a,LZ_HC,"打");if(b)c+=lzDot(b,LZ_LC,"落");
  var btn=function(k,lab,v){return'<button data-lz="'+fn+k+'" class="'+(lzMode[fn]==k?"on":"")+'" style="flex:1;padding:10px 4px" onclick="lzSet(\''+fn+"','"+k+"')\">"+lab+(v?" ✓":"")+"</button>"};
  return'<div class="row" style="margin:4px 0">'+btn("hp","① 打った位置",hp)+btn("lp","② 落下点",lp)+"</div>"+lzFrame(c)+'<div class="small" style="text-align:center">'+(hp?'<span style="color:'+LZ_HC+'">打った位置: '+HPN(hp)+"</span><br>":"")+(lp?'<span style="color:'+LZ_LC+'">落下点: '+LPN(lp)+"</span><br>":"")+
-  (hm?"打った場所をタップ（次は自動で落下点に切り替わります）":"ボールが落ちた場所をタップ")+"。どちらも任意で、落下点だけでも記録できます。同じ場所をもう一度タップすると解除。</div>"};
+  (hm?"打った場所をタップ（次は自動で落下点に切り替わります）":"ボールが落ちた場所をタップ")+"。どちらも任意で、打った位置だけ・落下点だけでも記録できます。同じ場所をもう一度タップすると解除。"+(net&&!ne?"<br>ネットミス: コースと打った位置を選ぶと、ネットで止まる矢印を表示します。":"")+"</div>"};
 var lzRec0=rec;rec=function(){var m=cm(),hp=m&&m.dr&&m.dr.hp,n=m?m.log.length:0;lzRec0.apply(this,arguments);if(m&&m.log.length>n){lzMode.sd="lp";if(hp)m.log[m.log.length-1].hp=hp;if(hp){sv();render()}}};
 var lzPes0=pes;pes=function(){var x=pe,hp=x&&x.d.hp;lzPes0.apply(this,arguments);if(x&&pe===null){lzMode.ee="lp";if(hp){var m=db.ms.find(function(q){return q.id==x.id});if(m&&m.log[x.i]){m.log[x.i].hp=hp;sv()}}render()}};
 var lzPe0=pe_;pe_=function(){lzMode.ee="lp";return lzPe0.apply(this,arguments)};
@@ -96,11 +100,11 @@ var lzEn0=entry;entry=function(){return lzEn0.apply(this,arguments).replace("⑧
 var lzPf0=peForm;peForm=function(){return lzPf0.apply(this,arguments).replace(">落下点（任意）<",">打った位置・落下点（任意）<")};
 var lzTx0=evTxt;evTxt=function(m,e){var s=lzTx0.apply(this,arguments);if(!e.hp||!LZM[e.hp])return s;var a=" 打点:"+HPN(e.hp),b=e.lp?" 落下:"+LPN(e.lp):"";return b?s.replace(b,a+" →"+b):s+a};
 /* 集計: 打った位置の分布と、打った位置→落下点の線 */
-function lzHitMap(F){var o={},pr={},mx=1,pm=1,N=0;F.forEach(function(x){if(!LZM[x.hp])return;N++;var i=x.k=="w"?0:1,a=o[x.hp]=o[x.hp]||[0,0];a[i]++;if(LZM[x.lp]){var k=x.hp+">"+x.lp,b=pr[k]=pr[k]||[0,0];b[i]++}});if(!N)return"";
+function lzHitMap(F){var o={},pr={},mx=1,pm=1,N=0;F.forEach(function(x){if(!LZM[x.hp])return;N++;var i=x.k=="w"?0:1,a=o[x.hp]=o[x.hp]||[0,0];a[i]++;var to=x.k=="e"&&x.m=="ネット"&&lzNetEnd(x.hp,x.c)?"net:"+x.c:LZM[x.lp]?x.lp:"";if(to){var k=x.hp+">"+to,b=pr[k]=pr[k]||[0,0];b[i]++}});if(!N)return"";
  var col=function(v){return v[0]>v[1]?"#3f8a45":v[1]>v[0]?"#d9534f":"#e0a020"};Object.keys(o).forEach(function(k){mx=Math.max(mx,o[k][0]+o[k][1])});
  var h='<h3>打った位置マップ <span class="small">(濃さ=本数／数字=得点/ミス)</span></h3>'+lzFrame(LZ.map(function(z){var v=o[z.id];if(!v)return"";var c=col(v);return'<rect x="'+z.x+'" y="'+z.y+'" width="'+z.w+'" height="'+z.h+'" fill="'+c+'" fill-opacity="'+(.25+(v[0]+v[1])/mx*.55).toFixed(2)+'" stroke="'+c+'"/>'+lzTxt(z,{c:"var(--tx)",s:v[0]+"/"+v[1]})}).join(""));
  var ks=Object.keys(pr).sort(function(a,b){return pr[b][0]+pr[b][1]-pr[a][0]-pr[a][1]}).slice(0,12);if(!ks.length)return h;
  pm=pr[ks[0]][0]+pr[ks[0]][1];
- var ar=ks.map(function(k,i){var z=k.split(">"),v=pr[k],same=z[0]==z[1],a=lzXY(z[0],same?-14:0),b=lzXY(z[1],same?14:0);return lzArrow(a,b,col(v),(1.5+(v[0]+v[1])/pm*3).toFixed(1),"lzm"+(++lzUid))+'<circle cx="'+a[0]+'" cy="'+a[1]+'" r="3.5" fill="'+col(v)+'"/>'}).join("");
- return h+'<h3>打った位置 → 落下点 <span class="small">(●打った位置・矢印の先が落下点／緑=得点が多い・赤=ミスが多い)</span></h3>'+lzFrame(ar)+ks.slice(0,6).map(function(k){var z=k.split(">"),v=pr[k];return'<div class="br"><span class="small" style="flex:1">'+HPN(z[0])+" → "+LPN(z[1])+'</span><span class="small" style="white-space:nowrap">得点'+v[0]+" ミス"+v[1]+"</span></div>"}).join("")}
+ var ar=ks.map(function(k,i){var z=k.split(">"),v=pr[k],net=z[1].indexOf("net:")==0,same=z[0]==z[1],a=lzXY(z[0],same?-14:0),b=net?lzNetEnd(z[0],z[1].slice(4)):lzXY(z[1],same?14:0),cl_=net?"#d9534f":col(v);return lzArrow(a,b,cl_,(1.5+(v[0]+v[1])/pm*3).toFixed(1),"lzm"+(++lzUid))+(net?lzNetBar(b):"")+'<circle cx="'+a[0]+'" cy="'+a[1]+'" r="3.5" fill="'+cl_+'"/>'}).join("");
+ return h+'<h3>打った位置 → 落下点 <span class="small">(●打った位置・矢印の先が落下点／ネットミスはネットで止まる／緑=得点が多い・赤=ミスが多い)</span></h3>'+lzFrame(ar)+ks.slice(0,6).map(function(k){var z=k.split(">"),v=pr[k];return'<div class="br"><span class="small" style="flex:1">'+HPN(z[0])+" → "+(z[1].indexOf("net:")==0?"ネット（"+z[1].slice(4)+"）":LPN(z[1]))+'</span><span class="small" style="white-space:nowrap">得点'+v[0]+" ミス"+v[1]+"</span></div>"}).join("")}
 var lzUid=0,lzLm0=landMap;landMap=function(F){return lzLm0.apply(this,arguments)+lzHitMap(F)};
