@@ -15,7 +15,7 @@ if (!src) {
 let html = readFileSync(src, 'utf8')
 const head = readFileSync(join(root, 'app-shell/head.html'), 'utf8')
 const cloud = readFileSync(join(root, 'app-shell/cloud.js'), 'utf8')
-const team = readFileSync(join(root, 'app-shell/team.js'), 'utf8') + '\n' + readFileSync(join(root, 'app-shell/profile.js'), 'utf8') + '\n' + readFileSync(join(root, 'app-shell/analysis.js'), 'utf8') + '\n' + readFileSync(join(root, 'app-shell/extras.js'), 'utf8') + '\n' + readFileSync(join(root, 'app-shell/player.js'), 'utf8') + '\n' + readFileSync(join(root, 'app-shell/login.js'), 'utf8') + '\n' + readFileSync(join(root, 'app-shell/results.js'), 'utf8')
+const team = readFileSync(join(root, 'app-shell/team.js'), 'utf8') + '\n' + readFileSync(join(root, 'app-shell/profile.js'), 'utf8') + '\n' + readFileSync(join(root, 'app-shell/analysis.js'), 'utf8') + '\n' + readFileSync(join(root, 'app-shell/extras.js'), 'utf8') + '\n' + readFileSync(join(root, 'app-shell/player.js'), 'utf8') + '\n' + readFileSync(join(root, 'app-shell/login.js'), 'utf8') + '\n' + readFileSync(join(root, 'app-shell/results.js'), 'utf8') + '\n' + readFileSync(join(root, 'app-shell/finalpt.js'), 'utf8')
 
 const fail = (msg) => {
   console.error('apply-update: ' + msg)

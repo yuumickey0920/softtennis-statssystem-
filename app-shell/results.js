@@ -2,7 +2,7 @@
    勝敗が決まった試合の「回戦」から毎回自動で判定する（保存はしない）。
    大会×種目(ダブルス/シングルス/団体)×性別×トーナメント(決勝T・〇位T)ごとに区切り、リーグ戦は対象外。
    ベスト16・32は、準々決勝以降が入力されている区切りで、一番大きい「N回戦」の敗者=ベスト16、その1つ前=ベスト32。
-   それより前の回戦の敗者は「○回戦敗退」(順位の数値は 100-回戦)。
+   それより前の回戦の敗者と、準々決勝以降がまだ入力されていない間の敗者は「○回戦敗退」(順位の数値は 100-回戦)。
    「○○ 1日目」「○○ 2日目」のように同じ大会名で日程が近いイベントは、1つの大会として通算する。 */
 var RS_DAY=/[（(【\[]?\s*(第?\s*([0-9]+|[一二三四五六七])\s*日目|初日|最終日|day\s*[0-9]+)\s*[）)】\]]?/i,RS_GAP=7*864e5;
 function rsSplit(n){var s=String(n||"").normalize("NFKC"),x=s.match(RS_DAY),t=x?s.replace(RS_DAY," "):s;return{day:x?x[1]:"",label:t.replace(/\s+/g," ").trim(),base:t.replace(/[\s・\-_~〜:()【】\[\]「」]/g,"").toLowerCase()}}
@@ -39,7 +39,7 @@ function rsData(){var D={},M=pbMap(),ties={},GR=rsGroups();
   function put(s,v){if(s&&d.side[s])d.side[s].rank=Math.min(d.side[s].rank,v)}
   d.list.forEach(function(c){if(!c.w)return;var k2=c.r.k;
    if(k2=="f"){put(c.w,1);put(c.l,2)}else if(k2=="sf")put(c.l,3);else if(k2=="3rd"){put(c.w,3);put(c.l,3)}else if(k2=="qf")put(c.l,4);
-   else if(c.r.n>=N-1){if(late)put(c.l,c.r.n==N?5:6)}else put(c.l,100-c.r.n)});
+   else put(c.l,late&&c.r.n>=N-1?(c.r.n==N?5:6):100-c.r.n)});
   Object.keys(d.side).forEach(function(s){var x=d.side[s];if(x.rank<999)out.push({ev:d.ev,ids:d.ids,evName:d.name,type:d.type,g:d.g,tr:d.tr,rank:x.rank,name:x.name,school:x.school,players:Object.keys(x.players),pair:x.pair})})});
  return out}
 var RS_TY={d:"ダブルス",s:"シングルス",t:"団体"},RS_ORD={t:0,d:1,s:2};
@@ -61,7 +61,7 @@ function rsEvCard(){var l=rsData().filter(function(x){return x.ids.indexOf(eid)>
 /* 2日目以降の試合結果画面には、前の日の試合結果を引き続き表示する */
 function rsPrevCard(){var g=rsGroups()[eid];if(!g)return"";return g.ids.slice(0,g.ids.indexOf(eid)).map(function(id){var l=db.ms.filter(function(m){return m.ev==id&&GF(m)}).sort(cmpM);if(!l.length)return"";
  return'<details class="card" data-rs="prev" open><summary><b>📅 '+esc(rsEvName(id))+'の試合結果</b> <span class="small">（'+l.length+"試合）</span></summary>"+l.map(function(m){var c=calc(m),w=c.over,nm=function(t){var a=((t?m.b:m.a)||[]).filter(Boolean).join("・"),sch=t?m.sb:SA(m);return'<span style="'+(w==t+1?"font-weight:800":"")+'">'+esc(a)+'</span> <span class="small">'+esc(sch)+"</span>"};
-  return'<div style="border-top:1px solid var(--bd);padding:6px 0;font-size:13px'+(SA(m)==OUR||m.sb==OUR?";background:rgba(63,138,69,.08)":"")+'"><div class="small">'+esc([m.g||"男子",m.tz?"団体":m.sg?"シングルス":"ダブルス",RL(m)].filter(Boolean).join(" ／ "))+"</div><div>"+nm(0)+' <b style="white-space:nowrap">'+GS(m,c,0)+" - "+GS(m,c,1)+"</b> "+nm(1)+"</div></div>"}).join("")+"</details>"}).join("")}
+  return'<div style="border-top:1px solid var(--bd);padding:6px 0;font-size:13px'+(SA(m)==OUR||m.sb==OUR?";background:rgba(63,138,69,.08)":"")+'"><div class="small">'+esc([m.g||"男子",m.tz?"団体":m.sg?"シングルス":"ダブルス",RL(m)].filter(Boolean).join(" ／ "))+"</div><div>"+nm(0)+' <b style="white-space:nowrap">'+GS(m,c,0)+" - "+GS(m,c,1)+"</b> "+nm(1)+"</div>"+(fgPt(m)?fgDiv(fgPt(m)):"")+"</div>"}).join("")+"</details>"}).join("")}
 var rsVr0=vRes;vRes=function(){var h=rsVr0.apply(this,arguments),c=rsEvCard()+rsPrevCard(),i=h.indexOf('<div class="row" style="margin-bottom:9px">');return!c?h:i<0?c+h:h.slice(0,i)+c+h.slice(i)};
 /* 選手一覧（個人・ペア）と選手詳細 */
 var rsPl0=plHtml;plHtml=function(){var h=rsPl0.apply(this,arguments),R=rsData();if(!R.length)return h;var t=document.createElement("div");t.innerHTML=h;
