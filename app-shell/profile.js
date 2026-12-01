@@ -24,7 +24,7 @@ function pfNum(k,f,v){var o=pfRaw(k);o[f]=String(v).replace(/[^\d.]/g,"");sv()}
 function pfSAdd(k){var el=document.getElementById("pfsn"),v=el?el.value.trim():"";if(!v)return;var o=pfRaw(k);o.strs=(o.strs||[]).concat(v);sv();rr()}
 function pfSDel(k,i){var o=pfRaw(k);(o.strs=o.strs||[]).splice(i,1);sv();rr()}
 function pfTn(o){var a=o.tv,b=o.th;if(a&&b&&a!=b)return"縦"+a+"／横"+b+"lbs";return(a||b)?(a||b)+"lbs":""}
-function pfSchools(o){var r=[];if(o.jh&&o.lv!="小学"&&o.lv!="中学")r.push("中学: "+o.jh);if(o.hs)r.push("高校: "+o.hs);if(o.un)r.push("大学: "+o.un);return r}
+function pfSchools(o){var r=[];if(o.jh&&o.lv!="小学"&&o.lv!="中学")r.push("中学: "+o.jh);if(o.hs)r.push("高校: "+o.hs);if(o.un)r.push("大学: "+o.un);if(o.cb)r.push("クラブ: "+o.cb);return r}
 function pfOrigins(lv){return lv=="高校"?["jh"]:lv=="大学"?["jh","hs"]:lv=="社会人"?["jh","hs","un"]:(lv?[]:["jh"])}
 var PFLB={jh:"出身中学",hs:"出身高校",un:"出身大学"};
 
@@ -45,6 +45,7 @@ pfBox=function(p){
   (mx?"<label>学年（入力した日の年度での学年）</label><div class=\"ch\">"+gn.map(function(n){return B("gn",n+"年",+raw.gn===n,"pfGn(this.dataset.k,"+n+")")}).join("")+"</div>":"")+
   (lv?'<div class="small" style="margin:-4px 0 8px">'+(raw.gd&&raw.gn?esc(raw.gd.replace(/-0?/g,"/").replace(/\/0?/g,"/"))+" 時点で入力 → ":"")+"現在: <b>"+esc(pfGr(raw)||lv)+"</b>（4月に学年が上がります）</div>":"")+
   org+
+  I("cb","クラブチーム（出身・所属。複数は「、」で区切る）","クラブチーム名")+
   I("rk","使用ラケット","例: ○○ ○○")+
   "<label>使用ストリング（複数可）</label><div>"+sl+'</div><div class="row"><input id="pfsn" placeholder="ストリング名を入力して追加" onkeydown="if(event.key==\'Enter\'){pfSAdd(\''+k+'\');event.preventDefault()}"><button data-k="'+k+'" style="flex:none;width:80px;margin:3px 0 7px" onclick="pfSAdd(this.dataset.k)">追加</button></div>'+
   '<label>ストリングのテンション（lbs）縦横が違う場合は両方入力、同じなら縦だけでOK</label><div class="row">'+N("tv","縦 (lbs)")+N("th","横 (lbs)")+"</div>"+

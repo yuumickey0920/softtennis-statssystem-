@@ -1523,7 +1523,7 @@ function pfNum(k,f,v){var o=pfRaw(k);o[f]=String(v).replace(/[^\d.]/g,"");sv()}
 function pfSAdd(k){var el=document.getElementById("pfsn"),v=el?el.value.trim():"";if(!v)return;var o=pfRaw(k);o.strs=(o.strs||[]).concat(v);sv();rr()}
 function pfSDel(k,i){var o=pfRaw(k);(o.strs=o.strs||[]).splice(i,1);sv();rr()}
 function pfTn(o){var a=o.tv,b=o.th;if(a&&b&&a!=b)return"縦"+a+"／横"+b+"lbs";return(a||b)?(a||b)+"lbs":""}
-function pfSchools(o){var r=[];if(o.jh&&o.lv!="小学"&&o.lv!="中学")r.push("中学: "+o.jh);if(o.hs)r.push("高校: "+o.hs);if(o.un)r.push("大学: "+o.un);return r}
+function pfSchools(o){var r=[];if(o.jh&&o.lv!="小学"&&o.lv!="中学")r.push("中学: "+o.jh);if(o.hs)r.push("高校: "+o.hs);if(o.un)r.push("大学: "+o.un);if(o.cb)r.push("クラブ: "+o.cb);return r}
 function pfOrigins(lv){return lv=="高校"?["jh"]:lv=="大学"?["jh","hs"]:lv=="社会人"?["jh","hs","un"]:(lv?[]:["jh"])}
 var PFLB={jh:"出身中学",hs:"出身高校",un:"出身大学"};
 
@@ -1544,6 +1544,7 @@ pfBox=function(p){
   (mx?"<label>学年（入力した日の年度での学年）</label><div class=\"ch\">"+gn.map(function(n){return B("gn",n+"年",+raw.gn===n,"pfGn(this.dataset.k,"+n+")")}).join("")+"</div>":"")+
   (lv?'<div class="small" style="margin:-4px 0 8px">'+(raw.gd&&raw.gn?esc(raw.gd.replace(/-0?/g,"/").replace(/\/0?/g,"/"))+" 時点で入力 → ":"")+"現在: <b>"+esc(pfGr(raw)||lv)+"</b>（4月に学年が上がります）</div>":"")+
   org+
+  I("cb","クラブチーム（出身・所属。複数は「、」で区切る）","クラブチーム名")+
   I("rk","使用ラケット","例: ○○ ○○")+
   "<label>使用ストリング（複数可）</label><div>"+sl+'</div><div class="row"><input id="pfsn" placeholder="ストリング名を入力して追加" onkeydown="if(event.key==\'Enter\'){pfSAdd(\''+k+'\');event.preventDefault()}"><button data-k="'+k+'" style="flex:none;width:80px;margin:3px 0 7px" onclick="pfSAdd(this.dataset.k)">追加</button></div>'+
   '<label>ストリングのテンション（lbs）縦横が違う場合は両方入力、同じなら縦だけでOK</label><div class="row">'+N("tv","縦 (lbs)")+N("th","横 (lbs)")+"</div>"+
@@ -2047,16 +2048,16 @@ function rsLabel(x){return rsIcon(x.rank)+" <b>"+(x.tr?esc(x.tr)+" ":"")+rsTitle
 function rsLines(l,max){var s=rsSort(l);if(!s.length)return"";var h=s.slice(0,max||s.length).map(function(x){return'<div>'+rsLabel(x)+' <span class="small">'+esc(x.evName||rsEvName(x.ev))+"（"+RS_TY[x.type]+"）</span></div>"}).join("");
  return h+(max&&s.length>max?'<div class="small">ほか'+(s.length-max)+"件（タップで全部表示）</div>":"")}
 /* 試合結果画面: その大会（複数日なら通算）の戦績。他チームの回戦敗退は折りたたむ */
-function rsRow(x){var our=x.school==OUR;return'<div class="br" style="align-items:baseline;gap:8px'+(our?";background:rgba(63,138,69,.14);border-radius:6px":"")+'"><span style="width:104px;flex:none;white-space:nowrap">'+rsIcon(x.rank)+" <b>"+rsTitle(x.rank)+'</b></span><span style="flex:1;min-width:0">'+esc(x.name)+(x.type=="t"?"":' <span class="small">'+esc(x.school)+"</span>")+"</span></div>"}
+function rsRow(x){var our=obOwnRes(x);return'<div class="br" style="align-items:baseline;gap:8px'+(our?";background:rgba(63,138,69,.14);border-radius:6px":"")+'"><span style="width:104px;flex:none;white-space:nowrap">'+rsIcon(x.rank)+" <b>"+rsTitle(x.rank)+'</b></span><span style="flex:1;min-width:0">'+esc(x.name)+(x.type=="t"?"":' <span class="small">'+esc(x.school)+"</span>")+"</span></div>"}
 function rsEvCard(){var l=rsData().filter(function(x){return x.ids.indexOf(eid)>=0&&(!gd||x.g==gd)});if(!l.length)return"";
  var G={};l.forEach(function(x){var k=RS_ORD[x.type]+"|"+(x.g=="男子"?0:1)+"|"+x.tr;(G[k]||(G[k]=[])).push(x)});
- return'<div class="card" data-rs="ev"><b>🏆 主な戦績</b>'+(l[0].ids.length>1?' <span class="small">'+esc(l[0].evName)+"（"+l[0].ids.length+"日間の通算）</span>":"")+Object.keys(G).sort().map(function(k){var a=G[k].sort(function(p,q){return rsCmp(p.ord,q.ord)||(p.school==OUR?0:1)-(q.school==OUR?0:1)}),f=a[0],
-   hide=a.filter(function(x){return x.rank>6&&x.school!=OUR}),show=a.filter(function(x){return hide.indexOf(x)<0});
+ return'<div class="card" data-rs="ev"><b>🏆 主な戦績</b>'+(l[0].ids.length>1?' <span class="small">'+esc(l[0].evName)+"（"+l[0].ids.length+"日間の通算）</span>":"")+Object.keys(G).sort().map(function(k){var a=G[k].sort(function(p,q){return rsCmp(p.ord,q.ord)||(obOwnRes(p)?0:1)-(obOwnRes(q)?0:1)}),f=a[0],
+   hide=a.filter(function(x){return x.rank>6&&!obOwnRes(x)}),show=a.filter(function(x){return hide.indexOf(x)<0});
   return'<div class="small" style="margin-top:8px"><b>'+f.g+RS_TY[f.type]+(f.tr?"（"+esc(f.tr)+"）":"")+"</b></div>"+show.map(rsRow).join("")+(hide.length?'<details><summary class="small">他チームの回戦敗退（'+hide.length+"）</summary>"+hide.map(rsRow).join("")+"</details>":"")}).join("")+"</div>"}
 /* 2日目以降の試合結果画面には、前の日の試合結果を引き続き表示する */
 function rsPrevCard(){var g=rsGroups()[eid];if(!g)return"";return g.ids.slice(0,g.ids.indexOf(eid)).map(function(id){var l=db.ms.filter(function(m){return m.ev==id&&GF(m)}).sort(cmpM);if(!l.length)return"";
  return'<details class="card" data-rs="prev" open><summary><b>📅 '+esc(rsEvName(id))+'の試合結果</b> <span class="small">（'+l.length+"試合）</span></summary>"+l.map(function(m){var c=calc(m),w=c.over,nm=function(t){var a=((t?m.b:m.a)||[]).filter(Boolean).join("・"),sch=t?m.sb:SA(m);return'<span style="'+(w==t+1?"font-weight:800":"")+'">'+esc(a)+'</span> <span class="small">'+esc(sch)+"</span>"};
-  return'<div style="border-top:1px solid var(--bd);padding:6px 0;font-size:13px'+(SA(m)==OUR||m.sb==OUR?";background:rgba(63,138,69,.08)":"")+'"><div class="small">'+esc([m.g||"男子",m.tz?"団体":m.sg?"シングルス":"ダブルス",RL(m)].filter(Boolean).join(" ／ "))+"</div><div>"+nm(0)+' <b style="white-space:nowrap">'+GS(m,c,0)+" - "+GS(m,c,1)+"</b> "+nm(1)+"</div>"+(fgPt(m)?fgDiv(fgPt(m)):"")+"</div>"}).join("")+"</details>"}).join("")}
+  return'<div style="border-top:1px solid var(--bd);padding:6px 0;font-size:13px'+(obOwnMatch(m)?";background:rgba(63,138,69,.08)":"")+'"><div class="small">'+esc([m.g||"男子",m.tz?"団体":m.sg?"シングルス":"ダブルス",RL(m)].filter(Boolean).join(" ／ "))+"</div><div>"+nm(0)+' <b style="white-space:nowrap">'+GS(m,c,0)+" - "+GS(m,c,1)+"</b> "+nm(1)+"</div>"+(fgPt(m)?fgDiv(fgPt(m)):"")+"</div>"}).join("")+"</details>"}).join("")}
 var rsVr0=vRes;vRes=function(){var h=rsVr0.apply(this,arguments),c=rsEvCard()+rsPrevCard(),i=h.indexOf('<div class="row" style="margin-bottom:9px">');return!c?h:i<0?c+h:h.slice(0,i)+c+h.slice(i)};
 /* 選手一覧（個人・ペア）と選手詳細 */
 var rsPl0=plHtml;plHtml=function(){var h=rsPl0.apply(this,arguments),R=rsData();if(!R.length)return h;var t=document.createElement("div");t.innerHTML=h;
@@ -2086,6 +2087,47 @@ var fgTz0=tzRow;tzRow=function(S,s){var h=fgTz0.apply(this,arguments),v=s.m?fgPt
 /* この大会の全対戦結果（他チームを含む） */
 var fgAll0=allResH;allResH=function(){var g=GS,h;GS=function(m,c,i){var v=g.apply(this,arguments),f=i==1?fgPt(m):"";return f?v+"⁣"+f+"⁣":v};
  try{h=fgAll0.apply(this,arguments)}finally{GS=g}return h.replace(/⁣([^⁣]*)⁣/g,'<div class="small" style="white-space:nowrap">F($1)</div>')};
+
+/* ---- v26: 別の所属で入力した記録も、自チームの選手なら自チームの結果として扱う ＋ クラブチーム欄 ----
+   ・統合済み（db.al）の記録と、プロフィールの出身校・クラブチームが自チームの選手は、確認なしで自チーム扱い。
+   ・未統合で「同じ名前」かつ出身校・クラブチームが一致する記録は、確認してから統合する。
+   ・db.pf[キー].cb = クラブチーム（複数は「、」区切り） */
+var OB_F=["jh","hs","un","cb"],OB_LB={jh:"出身中学",hs:"出身高校",un:"出身大学",cb:"クラブチーム"};
+var obSc0=ssSc;ssSc=function(f,s){return f=="cb"?ssNz(s):obSc0(f,s)};
+function obParts(f,v){return(f=="cb"?String(v||"").split(/[、,，\/／]/):[String(v||"")]).map(function(x){return x.trim()}).filter(Boolean)}
+/* プロフィール o の出身校・クラブに school があれば、その項目 */
+function obHit(o,school){var r=null;OB_F.forEach(function(f){obParts(f,o[f]).forEach(function(v){var a=ssSc(f,v);if(!r&&a&&a==ssSc(f,school))r={f:f,v:v}})});return r}
+function obOwnKey(k){var a=AL(k);return a.indexOf(OUR+"|")==0||!!obHit((db.pf&&db.pf[a])||{},OUR)}
+/* 試合の t 側（0=A,1=B）に自チームの選手がいるか */
+function obOwnSide(m,t){if((t?m.sb:SA(m))==OUR)return true;return((t?m.b:m.a)||[]).some(function(n,i){return!!n&&obOwnKey(PSc(m,t*2+i)+"|"+n)})}
+function obOwnMatch(m){return obOwnSide(m,0)||obOwnSide(m,1)}
+function obOwnRes(x){return x.school==OUR||(x.players||[]).some(obOwnKey)}
+/* 他チームの試合として入力していても、左側（A側）が自チームの選手なら自チームの成績に含める */
+var obMn0=MN;MN=function(m){return obMn0(m)||obOwnSide(m,0)};
+
+/* 未統合の候補: [{q:別所属のキー,k:自チームのキー,n:試合数,why}] */
+function obCands(){var all=plist(db.ms),own={},out=[],pf=db.pf||{};
+ Object.keys(all).concat(Object.keys(pf)).forEach(function(k){if(k.indexOf(OUR+"|")!=0||AL(k)!=k)return;var n=ssNz(k.slice(k.indexOf("|")+1));(own[n]=own[n]||{})[k]=1});
+ Object.keys(all).forEach(function(q){var p=all[q];if(p.s==OUR)return;Object.keys(own[ssNz(p.n)]||{}).forEach(function(k){
+  if(((pf[q]||{}).no||[]).indexOf(k)>=0||((pf[k]||{}).no||[]).indexOf(q)>=0)return;
+  var a=obHit(pf[k]||{},p.s),b=obHit(pf[q]||{},OUR);if(!a&&!b)return;
+  out.push({q:q,k:k,s:p.s,name:p.n,n:p.r.length,why:a?OUR+"の選手の"+OB_LB[a.f]+"が「"+a.v+"」":"この記録の選手の"+OB_LB[b.f]+"が「"+b.v+"」"})})});
+ return out}
+function obYes(q,k){ssq={k:k,f:"cb",sc:"",c:[q]};ssYes(q)}
+function obNo(q,k){ssq={k:k,f:"cb",sc:"",c:[q]};ssNo(1)}
+function obCard(){if((typeof SHARE!="undefined"&&SHARE)||(window.CTX&&CTX.ro))return"";var l=obCands();if(!l.length)return"";
+ return'<details class="card" data-ob="1" open style="border:2px solid #e0a020"><summary><b>🔗 自チームの選手かもしれない記録（'+l.length+'件・要確認）</b></summary><div class="small">同じ人なら統合してください。統合すると色付きで表示し、成績も本人に合算します（選手詳細の「統一済みの所属」で解除できます）。</div>'+
+ l.map(function(c){var d='data-q="'+esc(c.q)+'" data-k2="'+esc(c.k)+'"';return'<div style="border-top:1px solid var(--bd);padding:8px 0"><div><b>'+esc(c.s)+"</b> の <b>"+esc(c.name)+'</b> <span class="small">（'+c.n+'試合）</span></div><div class="small">'+esc(c.why)+'</div><div class="row" style="margin-top:6px"><button class="on" style="padding:10px" '+d+' onclick="obYes(this.dataset.q,this.dataset.k2)">同じ人 → 統合</button><button style="padding:10px" '+d+' onclick="obNo(this.dataset.q,this.dataset.k2)">別人</button></div></div>'}).join("")+"</details>"}
+var obVr0=vRes;vRes=function(){return obCard()+obVr0.apply(this,arguments)};
+var obVp0=vPl;vPl=function(){return obCard()+obVp0.apply(this,arguments)};
+/* 選手一覧: 所属は違っても出身が自チームの選手は色付き */
+var obPl0=plHtml;plHtml=function(){var t=document.createElement("div");t.innerHTML=obPl0.apply(this,arguments);
+ [].forEach.call(t.querySelectorAll("div.card[data-k]"),function(e){var k=e.getAttribute("data-k");if(k.indexOf(OUR+"|")!=0&&e.querySelector(":scope>.rk")&&obOwnKey(k))e.style.background="rgba(63,138,69,.14)"});return t.innerHTML};
+/* この大会の全対戦結果: 「所属 選手名・選手名」の行も自チームの選手がいれば色付き */
+var obAll0=allResH;allResH=function(){var f=isOur;isOur=function(s){if(f(s))return true;var x=String(s||""),i=x.lastIndexOf(" ");return i>0&&x.slice(i+1).split("・").some(function(n){return obOwnKey(x.slice(0,i)+"|"+n)})};try{return obAll0.apply(this,arguments)}finally{isOur=f}};
+/* クラブチームを入力したときも、同名の選手がいれば確認する */
+var obPs0=pset;pset=function(k,f,v,r){obPs0.apply(this,arguments);if(!r&&f=="cb")obParts(f,v).forEach(function(x){if(!ssq)ssChk(k,"cb",x)})};
+var obOv0=ssOverlay;ssOverlay=function(){return obOv0().replace("さんのundefinedに","さんのクラブチームに")};
 
 boot();
 function cloudDB(){
