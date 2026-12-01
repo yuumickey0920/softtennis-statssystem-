@@ -3,7 +3,7 @@
 function fgPt(m,swap){if(!m||m.ro||!m.log||!m.log.length)return"";var c=calc(m),p=null;
  if(c.fin){if(c.p[0]+c.p[1]>0)p=c.p}else if(c.gl.length==m.n)p=c.gl[c.gl.length-1].s.split("-");
  return p?(swap?p[1]+"-"+p[0]:p[0]+"-"+p[1]):""}
-function fgDiv(v){return'<div data-fg="1" style="font-size:12px;font-weight:600;color:var(--sub);white-space:nowrap">ファイナル '+v+"</div>"}
+function fgDiv(v){return'<div data-fg="1" style="font-size:12px;font-weight:600;color:var(--sub);white-space:nowrap">F('+v+")</div>"}
 /* 試合結果: 試合カードと全試合の表 */
 var fgVr0=vRes;vRes=function(){var t=document.createElement("div");t.innerHTML=fgVr0.apply(this,arguments);
  var l=db.ms.filter(function(m){return m.ev==eid&&GF(m)}),tb_=[].filter.call(t.querySelectorAll("table"),function(x){var h=x.querySelector("th");return h&&h.textContent=="コート"})[0];
@@ -16,4 +16,4 @@ var fgVr0=vRes;vRes=function(){var t=document.createElement("div");t.innerHTML=f
 var fgTz0=tzRow;tzRow=function(S,s){var h=fgTz0.apply(this,arguments),v=s.m?fgPt(s.m,!tzLeft(s.m,S.T)):"";return v?h.replace(/<\/div><\/div>$/,fgDiv(v)+"</div></div>"):h};
 /* この大会の全対戦結果（他チームを含む） */
 var fgAll0=allResH;allResH=function(){var g=GS,h;GS=function(m,c,i){var v=g.apply(this,arguments),f=i==1?fgPt(m):"";return f?v+"⁣"+f+"⁣":v};
- try{h=fgAll0.apply(this,arguments)}finally{GS=g}return h.replace(/⁣([^⁣]*)⁣/g,'<div class="small" style="white-space:nowrap">ファイナル $1</div>')};
+ try{h=fgAll0.apply(this,arguments)}finally{GS=g}return h.replace(/⁣([^⁣]*)⁣/g,'<div class="small" style="white-space:nowrap">F($1)</div>')};

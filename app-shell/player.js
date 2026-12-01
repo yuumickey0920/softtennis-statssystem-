@@ -43,6 +43,33 @@ function piHtml(k,kind){
  return'<div class="card" data-pi="1" onclick="event.stopPropagation()" style="margin:8px 0;padding:8px;cursor:auto"><b>🧾 どんな選手？</b><div style="font-size:15px;font-weight:700;margin-top:4px">'+esc(head)+'</div><ul style="margin:4px 0 0;padding-left:18px;font-size:13px">'+L_.join("")+"</ul>"+
   (F.length<8?'<div class="small" style="margin-top:4px">プレーの特徴は、この選手の1球ごとの記録が増えると詳しく表示されます（現在'+F.length+"本）。</div>":'<div class="small" style="margin-top:4px">試合の記録から自動で作成しています。</div>')+"</div>"}
 
+/* ---- ペア紹介（ダブルスの全試合の記録から自動作成） ---- */
+function piPairHtml(k){
+ var p=anWith("",function(){return anPairs(db.ms.filter(function(m){return!m.sg}))})[k];if(!p)return"";
+ var names=p.n.split("・"),R=anRanks("d",true)[k],P=[],F=[],sv=[],rv=[],own={},w=0,l=0,fw=0,fl=0,t;
+ names.forEach(function(n){own[n]=[]});
+ p.r.forEach(function(q){var c=calc(q.m),ps=persp(c.pts,q.t);if(c.over){var win=c.over==q.t+1;win?w++:l++;if(!q.m.ro&&c.gl.length==q.m.n)win?fw++:fl++}
+  ps.forEach(function(x){P.push(x);if(x.st==0&&x.sp<2)sv.push(x);if(x.st==1)rv.push(x);if(x.pl<2&&(x.k=="w"||x.k=="e")){F.push(x);var n=pbCanon(q.m,q.t,x.pl);if(own[n])own[n].push(x)}})});
+ var pf=names.map(function(n){return PF(p.s,n)}),W=F.filter(function(x){return x.k=="w"}),E=F.filter(function(x){return x.k=="e"}),
+  rk=function(key){return R&&R.r[key]?R.r[key].rank:null},hi=function(key){var r=rk(key);return r=="S"||r=="A"},
+  type=hi("atk")&&hi("def")?"攻守そろったバランス型":hi("atk")?"攻撃で試合を作るペア":hi("def")?"ミスが少ない守備型":hi("tac")?"勝負どころに強い駆け引き型":F.length<8?"":W.length/F.length>=0.55?"自分たちから決めにいくペア":W.length/F.length<=0.4?"ラリーをつないで展開するペア":"決定とミスのバランス型",
+  hands=pf[0].h&&pf[1].h?pf[0].h+"利き×"+pf[1].h+"利き":"",head=[hands,type].filter(Boolean).join("・")||"ダブルスペア",L_=[],
+  add=function(lab,v){L_.push("<li><b>"+lab+"</b>："+esc(v)+"</li>")};
+ add("基本",[p.s,names.map(function(n,i){return n+(pf[i].gr?"（"+pf[i].gr+"）":"")}).join("・")].filter(Boolean).join("・")+"。"+p.r.length+"試合"+(w+l?" "+w+"勝"+l+"敗（勝率"+pc(w,w+l)+"）":""));
+ var good=AN_ALL.filter(function(it){return it.k!="all"&&hi(it.k)}).map(function(it){return it.n+"（"+rk(it.k)+"）"}),
+  bad=AN_ALL.filter(function(it){var r=rk(it.k);return it.k!="all"&&(r=="C"||r=="D")}).map(function(it){return it.n+"（"+rk(it.k)+"）"});
+ if(good.length)add("強み",good.join("・"));
+ if(bad.length)add("これからの課題",bad.join("・"));
+ names.forEach(function(n){var a=own[n];if(a.length<4)return;var aw=a.filter(function(x){return x.k=="w"}),ae=a.length-aw.length,s=piTop(aw,"s");
+  add(n+"の役割","決定"+aw.length+"本・ミス"+ae+"本"+(W.length?"（ペアの得点の"+pc(aw.length,W.length)+"）":"")+(s?"。決めるのは"+s[0]+"が多い":""))});
+ if(t=piTop(W,"s")){var c=piTop(W.filter(function(x){return x.s==t[0]}),"c");add("得点の形",t[0]+"が武器（決定"+W.length+"本中"+t[1]+"本）"+(c?"。コースは"+c[0]+"が多い":""))}
+ if(t=piTop(E,"s")){var mm=piTop(E.filter(function(x){return x.s==t[0]}),"m");add("多いミス",t[0]+"（ミス"+E.length+"本中"+t[1]+"本）"+(mm?"。"+mm[0]+"が目立つ":""))}
+ var rate=function(a){return pc(a.filter(function(x){return x.wt==0}).length,a.length)};
+ if(sv.length>=5)add("サーブ・レシーブ","1stサーブ入り率"+pc(sv.filter(function(x){return x.f}).length,sv.length)+"・サーブ時の得点率"+rate(sv)+(rv.length>=5?"・レシーブ時の得点率"+rate(rv):""));
+ if(fw+fl)add("ファイナルゲーム",fw+"勝"+fl+"敗");
+ return'<div class="card" data-pp="1" onclick="event.stopPropagation()" style="margin:8px 0;padding:8px;cursor:auto"><b>🧾 どんなペア？</b><div style="font-size:15px;font-weight:700;margin-top:4px">'+esc(head)+'</div><ul style="margin:4px 0 0;padding-left:18px;font-size:13px">'+L_.join("")+"</ul>"+
+  (F.length<8?'<div class="small" style="margin-top:4px">プレーの特徴は、このペアの1球ごとの記録が増えると詳しく表示されます（現在'+F.length+"本）。</div>":'<div class="small" style="margin-top:4px">試合の記録から自動で作成しています。</div>')+"</div>"}
+
 /* ---- 打った位置（hp）→ 落下点（lp）。どちらも任意 ---- */
 var lzMode={sd:"lp",ee:"lp"};
 function HPN(z){var m=String(z||"").match(/^ob([01])c(\d)$/);if(m)return(m[1]=="0"?"奥":"手前")+"ベースライン後ろ・"+["左","中央","右"][+m[2]];return LPN(z).replace("サイドアウト","サイドの外")}
