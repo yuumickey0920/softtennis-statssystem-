@@ -1646,14 +1646,14 @@ var pset20=pset;pset=function(k,f,v,r){pset20(k,f,v,r);if(!r&&(f=="jh"||f=="hs"|
    db.tc[チーム名] = 区分（手動で選んだときだけ保存。未設定はチーム名から自動判定）
    ランクは保存せず、毎回すべての試合データから計算する。 */
 var anTC=["中学校","高校","大学","クラブチーム","実業団","未分類"],
- AN_IT=[{k:"sv",n:"サーブ",s:"サ",min:20,u:"本",d:"サーブしたポイントの得点率"},
-  {k:"rv",n:"レシーブ",s:"レ",min:8,u:"打",sh:["レシーブ"]},
+ AN_IT=[{k:"sv",n:"サーブ",s:"サ",min:20,u:"本"},
+  {k:"rv",n:"レシーブ",s:"レ",min:20,u:"本"},
   {k:"st",n:"ストローク",s:"ス",min:8,u:"打",sh:["ストローク","トップ","ロブ"]},
   {k:"vo",n:"ボレー",s:"ボ",min:8,u:"打",sh:["ボレー"]},
   {k:"sm",n:"スマッシュ",s:"スマ",min:8,u:"打",sh:["スマッシュ"]},
   {k:"all",n:"総合",s:"総",min:30,u:"打"}],
- AN_AB=[{k:"atk",n:"攻撃",s:"攻",min:30,u:"本"},{k:"def",n:"守り",s:"守",min:30,u:"本"},{k:"tac",n:"駆け引き",s:"駆",min:20,u:"本"}],
- AN_ALL=AN_IT.concat(AN_AB),AN_VMIN=8,
+ AN_AB=[{k:"atk",n:"攻撃",s:"攻",min:30,u:"本"},{k:"def",n:"守り",s:"守",min:30,u:"本"},{k:"tac",n:"駆け引き",s:"駆",min:20,u:"本"},{k:"exp",n:"爆発力",s:"爆",min:20,u:"本"}],
+ AN_ALL=AN_IT.concat(AN_AB),AN_VMIN=8,AN_EMIN=8,
  AN_MINP=5,AN_K=5,AN_MINM=3,AN_COL={S:"#c99700",A:"#d9534f",B:"#3f8a45",C:"#3b73b9",D:"#777"},
  anC={},anQ="",anCat="",anWho="",anDirty=false,anKind="d",anKF="",anPM=false,anPK=null;
 
@@ -1670,42 +1670,84 @@ function anPairKey(m,t){var n=(t?m.b:m.a).filter(function(x){return String(x||""
  var sch=AL(PSc(m,t*2)+"|"+(t?m.b:m.a)[0]),school=sch.slice(0,sch.indexOf("|")),names=[0,1].map(function(i){var k=AL(PSc(m,t*2+i)+"|"+(t?m.b:m.a)[i]);return k.slice(k.indexOf("|")+1)}).sort();
  return{k:school+"|"+names.join("・"),s:school,n:names.join("・"),m:names}}
 function anPairs(l){var o={},M=pbMap();l.forEach(function(m){[0,1].forEach(function(t){var x=anPairKey(m,t);if(!x)return;var p=o[x.k]=o[x.k]||{k:x.k,s:x.s,n:pbOrder(M,x.m).join("・"),r:[]};p.r.push({m:m,t:t,i:-1})})});return o}
-function anEnt(nmOf){var c={};AN_IT.forEach(function(it){c[it.k]={w:0,n:0}});c.atk={w:0,n:0};c.def={w:0,n:0};c.clu={w:0,n:0};return{c:c,sh:{},co:{},vn:0,boys:0,girls:0}}
-function anCount(E,m,P,nm){var c=E.c,pair=nm===null;(m.g||"男子")=="女子"?E.girls++:E.boys++;
+/* 各項目の評価の中身: [数える欄, 重み, 基準の下限, 基準の上限, 表示名]
+   下限以下=0点・上限以上=100点（基準評価）。ペアの評価では「本人」の欄もペアの値になる。 */
+function anParts(itk,pair){var own=pair?[.15,.5]:[.03,.3],d=function(k,w,r,l){return{k:k,w:w,lo:r[0],hi:r[1],l:l}},who=pair?"ペア":"本人";
+ if(itk=="sv")return[d("sv1",.5,[.45,.85],"1st入"),d("svo",.25,own,who+"決定"),d("svp",.25,[.15,.5],"ペア決定")].filter(function(p){return!(pair&&p.k=="svo")}).map(function(p){if(pair&&p.k=="svp")p.w=.5;return p});
+ if(itk=="rv")return pair?[d("rvp",1,[.15,.5],"ペア決定")]:[d("rvo",.5,own,"本人決定"),d("rvp",.5,[.15,.5],"ペア決定")];
+ if(itk=="atk")return[d("atk",1,pair?[.15,.5]:[.05,.3],"決定")];
+ if(itk=="def")return[d("def",1,pair?[.45,.85]:[.65,.95],"ミスなし")];
+ if(itk=="st")return[d("st",1,[.25,.7],"決定")];
+ if(itk=="vo")return[d("vo",1,[.35,.85],"決定")];
+ if(itk=="sm")return[d("sm",1,[.45,.9],"決定")];
+ if(itk=="all")return[d("all",1,[.3,.7],"決定")];
+ if(itk=="tac")return[d("clu",.5,[.35,.65],"勝負どころ"),d("spr",.5,[.3,.85],"打ち分け")];
+ var o=[];[["cb","逆転"],["bg","大一番"],["up","格上"]].forEach(function(x){o.push(d(x[0]+"w",1,[.3,.65],x[1]+"得点"),d(x[0]+"o",1,pair?[.15,.5]:[.05,.3],x[1]+"決定"))});return o}
+function anEnt(){var c={};["sv1","svo","svp","rvo","rvp","st","vo","sm","all","atk","def","clu","cbw","cbo","bgw","bgo","upw","upo"].forEach(function(k){c[k]={w:0,n:0}});return{c:c,sh:{},co:{},vn:0,boys:0,girls:0}}
+/* レシーブする人: ペアの2人が1本ずつ交互。通常は後衛（左側に入力した選手）が1本目。
+   「レシーブ」で終わった記録があれば、その順番に合わせる。戻り値は1本目を受ける枠(0/1) */
+function anRecvFirst(P){var v=0;P.forEach(function(x){if(x.st==1&&x.s=="レシーブ"&&x.pl<2&&x.bp)v+=x.pl==(x.bp[0]+x.bp[1])%2?1:-1});return v<0?1:0}
+/* 大一番: 準々決勝から先の試合と、ファイナルゲーム */
+function anBig(m,x){return!!x.fin||/準々|準決|決勝/.test(String(m.rd||""))}
+function anCount(E,m,P,nm,upset){var c=E.c,pair=nm===null,first=anRecvFirst(P),add=function(k,w){c[k].n++;if(w)c[k].w++};(m.g||"男子")=="女子"?E.girls++:E.boys++;
  P.forEach(function(x){
-  var mine=pair?x.pl<2:(x.pl<2&&x.pn==nm),part=pair||(x.nm&&x.nm.slice(0,2).indexOf(nm)>=0);
-  if(x.st==0&&part&&(pair||x.nm[x.sp]==nm)){c.sv.n++;if(x.wt==0)c.sv.w++}
-  if(part){c.atk.n++;c.def.n++;var g=x.fin||(x.bp&&(x.bp[0]>=3||x.bp[1]>=3));if(g){c.clu.n++;if(x.wt==0)c.clu.w++}if(!(mine&&x.k=="e"))c.def.w++}
-  if(mine&&(x.k=="w"||x.k=="e")){AN_IT.forEach(function(it){if(it.k=="sv"||(it.sh&&it.sh.indexOf(x.s)<0))return;c[it.k].n++;if(x.k=="w")c[it.k].w++});
+  var mine=pair?x.pl<2:(x.pl<2&&x.pn==nm),part=pair||(x.nm&&x.nm.slice(0,2).indexOf(nm)>=0),own=mine&&x.k=="w",both=x.pl<2&&x.k=="w";
+  if(x.st==0&&part&&(pair||x.nm[x.sp]==nm)){add("sv1",x.f!=0);add("svo",own);add("svp",both)}
+  if(x.st==1&&part&&x.bp){var slot=m.sg?0:(x.bp[0]+x.bp[1]+first)%2;if(pair||x.nm[slot]==nm){add("rvo",own);add("rvp",both)}}
+  if(part){add("atk",false);add("def",!(mine&&x.k=="e"));if(x.fin||(x.bp&&(x.bp[0]>=3||x.bp[1]>=3)))add("clu",x.wt==0);
+   [["cb",!!(x.bg&&x.bg[0]<x.bg[1])],["bg",anBig(m,x)],["up",!!upset]].forEach(function(s){if(s[1]){add(s[0]+"w",x.wt==0);add(s[0]+"o",own)}})}
+  if(mine&&(x.k=="w"||x.k=="e")){AN_IT.forEach(function(it){if(it.k=="sv"||it.k=="rv"||(it.sh&&it.sh.indexOf(x.s)<0))return;add(it.k,x.k=="w")});
    if(x.k=="w"){c.atk.w++;if(x.c){E.vn++;E.co[x.c]=(E.co[x.c]||0)+1;if(x.s)E.sh[x.s]=(E.sh[x.s]||0)+1}}}})}
 /* 打ち分け度: コースとショットの散らばり（5種類を均等に使えば最大の1） */
 function anSpread(o){var n=0,h=0;Object.keys(o).forEach(function(k){n+=o[k]});if(!n)return 0;Object.keys(o).forEach(function(k){var p=o[k]/n;h-=p*Math.log(p)});return Math.min(1,h/Math.log(5))}
 function anPct(V,v){var b=0,e=0;V.forEach(function(x){if(Math.abs(x-v)<1e-12)e++;else if(x<v)b++});return(b+e/2)/V.length}
-function anLetter(q){return q>=0.9-1e-9?"S":q>=0.7-1e-9?"A":q>=0.3-1e-9?"B":q>0.1+1e-9?"C":"D"}
+function anLetter(q){return q>=0.85-1e-9?"S":q>=0.65-1e-9?"A":q>=0.35-1e-9?"B":q>=0.15-1e-9?"C":"D"}
+/* 格上の判定用: 選手ごとの勝敗。その試合を除いた勝率で比べ、相手の平均が15ポイント以上高ければ格上 */
+function anSideKeys(m,t){return((t?m.b:m.a)||[]).map(function(n,i){return String(n||"").trim()&&!/未入力/.test(n)?AL(PSc(m,t*2+i)+"|"+n):null}).filter(Boolean)}
+function anRecords(l){var o={};l.forEach(function(m){var w=calc(m).over;if(!w)return;[0,1].forEach(function(t){anSideKeys(m,t).forEach(function(k){var x=o[k]=o[k]||[0,0];x[0]++;if(w==t+1)x[1]++})})});return o}
+function anIsUpset(rec,m,t){var w=calc(m).over;
+ var side=function(s){var a=anSideKeys(m,s).map(function(k){var x=rec[k]||[0,0],n=x[0]-(w?1:0),won=x[1]-(w==s+1?1:0);return{n:n,v:(won+1)/(n+2)}});if(!a.length)return null;return{n:Math.min.apply(0,a.map(function(q){return q.n})),v:a.reduce(function(p,q){return p+q.v},0)/a.length}};
+ var me=side(t),op=side(1-t);return!!(me&&op&&op.n>=2&&op.v-me.v>=0.15-1e-9)}
 function anRanks(kind,pair){kind=pair?"d":(kind||anKF||anKind);var key=kind+(pair?"p":"");if(anC[key])return anC[key];
  var R={},memo={};
- anWith("",function(){var l=db.ms.filter(function(m){return anIsKind(m,kind)}),all=pair?anPairs(l):plist(l);
+ anWith("",function(){var l=db.ms.filter(function(m){return anIsKind(m,kind)}),all=pair?anPairs(l):plist(l),rec=anRecords(l);
   Object.keys(all).forEach(function(k){var p=all[k],E=anEnt();
-   p.r.forEach(function(q){var id=q.m.id+"/"+q.t,P=memo[id]||(memo[id]=persp(calc(q.m).pts,q.t));anCount(E,q.m,P,pair?null:(q.t?q.m.b:q.m.a)[q.i])});
-   R[k]={g:E.girls>E.boys?"女子":"男子",c:E.c,vn:E.vn,var_:(anSpread(E.co)+anSpread(E.sh))/2,r:{},kind:kind,pair:!!pair}})});
+   p.r.forEach(function(q){var id=q.m.id+"/"+q.t,P=memo[id]||(memo[id]=persp(calc(q.m).pts,q.t));anCount(E,q.m,P,pair?null:(q.t?q.m.b:q.m.a)[q.i],anIsUpset(rec,q.m,q.t))});
+   E.c.spr={w:(anSpread(E.co)+anSpread(E.sh))/2,n:1};
+   R[k]={g:E.girls>E.boys?"女子":"男子",c:E.c,vn:E.vn,r:{},kind:kind,pair:!!pair}})});
  ["男子","女子"].forEach(function(g){var ks=Object.keys(R).filter(function(k){return R[k].g==g});
-  var rank=function(itk,el,val){var V=el.map(val);el.forEach(function(k){R[k].r[itk].rank=anLetter(anPct(V,val(k)))})},
-  smooth=function(ck){var tw=0,tn=0;ks.forEach(function(k){tw+=R[k].c[ck].w;tn+=R[k].c[ck].n});var base=tn?tw/tn:0;return function(k){var c=R[k].c[ck];return(c.w+AN_K*base)/(c.n+AN_K)}};
-  AN_ALL.forEach(function(it){if(it.k=="tac")return;var el=[];
-   ks.forEach(function(k){var c=R[k].c[it.k],o=R[k].r[it.k]={w:c.w,n:c.n,rank:null,why:""};if(c.n<it.min)o.why="データ不足（"+c.n+"/"+it.min+it.u+"）";else el.push(k)});
-   if(el.length<AN_MINP)el.forEach(function(k){R[k].r[it.k].why="比較できる"+(pair?"ペア":"選手")+"が"+AN_MINP+(pair?"組":"人")+"未満"});else rank(it.k,el,smooth(it.k))});
-  var el=[];ks.forEach(function(k){var x=R[k],c=x.c.clu,o=x.r.tac={w:c.w,n:c.n,vn:x.vn,spread:x.var_,rank:null,why:""};
-   if(c.n<20)o.why="勝負どころ不足（"+c.n+"/20本）";else if(x.vn<AN_VMIN)o.why="コース入力した決定打が不足（"+x.vn+"/"+AN_VMIN+"本）";else el.push(k)});
-  if(el.length<AN_MINP)el.forEach(function(k){R[k].r.tac.why="比較できる"+(pair?"ペア":"選手")+"が"+AN_MINP+(pair?"組":"人")+"未満"});
-  else{var cl=smooth("clu"),A=el.map(cl),B=el.map(function(k){return R[k].var_}),mix={};el.forEach(function(k){mix[k]=(anPct(A,cl(k))+anPct(B,R[k].var_))/2});rank("tac",el,function(k){return mix[k]})}});
+  AN_ALL.forEach(function(it){var parts=anParts(it.k,pair),el=[];
+   /* その項目で使える欄 */
+   var use=function(k){var c=R[k].c;return parts.filter(function(p){return it.k=="exp"?c[p.k].n>=AN_EMIN:c[p.k].n>0})};
+   ks.forEach(function(k){var c=R[k].c,o=R[k].r[it.k]={rank:null,why:"",abs:null,rel:null,peers:0},n=c[parts[0].k].n;
+    if(it.k=="exp"){n=["cbw","bgw","upw"].reduce(function(a,q){return a+(c[q].n>=AN_EMIN?c[q].n:0)},0);if(n<it.min)o.why="大事な場面のデータ不足（"+n+"/"+it.min+it.u+"）"}
+    else if(it.k=="tac"){if(n<it.min)o.why="勝負どころ不足（"+n+"/"+it.min+"本）";else if(R[k].vn<AN_VMIN)o.why="コース入力した決定打が不足（"+R[k].vn+"/"+AN_VMIN+"本）"}
+    else if(n<it.min)o.why="データ不足（"+n+"/"+it.min+it.u+"）";
+    o.n=n;if(!o.why)el.push(k)});
+   /* 比較用: 欄ごとの平均に少し寄せた値（本数が少ないほど平均に近づく） */
+   var sm={};parts.forEach(function(p){var tw=0,tn=0;ks.forEach(function(k){tw+=R[k].c[p.k].w;tn+=R[k].c[p.k].n});var base=tn?tw/tn:0;sm[p.k]=function(k){var c=R[k].c[p.k];return p.k=="spr"?c.w:(c.w+AN_K*base)/(c.n+AN_K)}});
+   el.forEach(function(k){var o=R[k].r[it.k],c=R[k].c,aw=0,a=0,rw=0,r=0;
+    o.parts=use(k).map(function(p){var q=c[p.k],v=q.w/q.n;a+=p.w*Math.max(0,Math.min(1,(v-p.lo)/(p.hi-p.lo)));aw+=p.w;
+     if(el.length>=AN_MINP){var V=el.filter(function(z){return use(z).some(function(y){return y.k==p.k})}).map(sm[p.k]);if(V.length>=AN_MINP){r+=p.w*anPct(V,sm[p.k](k));rw+=p.w}}
+     return{k:p.k,l:p.l,w:q.w,n:q.n}});
+    if(!aw){o.why="データ不足";return}
+    var abs=a/aw,rel=rw?r/rw:null;o.peers=el.length;o.abs=anLetter(abs);if(rel!=null)o.rel=anLetter(rel);o.rank=anLetter(rel!=null?(abs+rel)/2:abs)})})});
  return anC[key]=R}
 function anTag(r){return r?'<b style="display:inline-block;min-width:20px;text-align:center;border-radius:5px;padding:0 4px;color:#fff;background:'+AN_COL[r]+'">'+r+"</b>":'<span style="display:inline-block;min-width:20px;text-align:center;border-radius:5px;border:1px solid var(--bd);color:var(--sub)">－</span>'}
 function anBadges(k,pair){var R=anRanks(null,pair)[k];if(!R)return"";var row=function(L){return'<div class="small" style="display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:5px">'+L.map(function(it){return'<span style="white-space:nowrap">'+it.s+" "+anTag(R.r[it.k].rank)+"</span>"}).join("")+"</div>"};return'<div data-anr="1">'+row(AN_IT)+row(AN_AB)+"</div>"}
 function anBox(k,pair,kind){var R=anRanks(kind,pair)[k];if(!R)return"";
- var line=function(it){var o=R.r[it.k],v="";if(!o.rank)v=esc(o.why);else if(it.k=="sv")v="得点 "+pc(o.w,o.n);else if(it.k=="atk")v="決定 "+pc(o.w,o.n);else if(it.k=="def")v="ミスなし "+pc(o.w,o.n);else if(it.k=="tac")v="勝負どころ "+pc(o.w,o.n)+"・打ち分け "+Math.round(o.spread*100);else v="決定 "+pc(o.w,o.n);
-  if(o.rank&&it.k!="tac")v+="（"+o.w+"/"+o.n+"）";return'<div class="br"><span style="flex:1">'+it.n+'</span><span class="small" style="margin-right:8px;text-align:right">'+v+"</span>"+anTag(o.rank)+"</div>"};
- return'<div class="card" style="margin:8px 0;padding:8px"><b>🏅 '+(R.pair?"ペアの":"")+'ランク</b> <span class="small">'+(R.kind=="s"?"シングルス":"ダブルス")+"・"+R.g+'の中で比較・S が最上位</span><div class="small" style="margin-top:6px"><b>攻撃・守り・駆け引き</b></div>'+AN_AB.map(line).join("")+'<div class="small" style="margin-top:6px"><b>プレー項目</b></div>'+AN_IT.map(line).join("")+
- '<details class="small" onclick="event.stopPropagation()"><summary>ランクの決め方</summary><div>全試合のデータから自動計算します。<br>攻撃＝出場したポイントのうち、自分（ペア）が決めた割合。守り＝出場したポイントのうち、自分（ペア）のミスで終わらなかった割合。駆け引き＝勝負どころ（どちらかが3ポイント以上の場面とファイナルゲーム）の得点率と、決定打のコース・ショットの打ち分けを半分ずつ。<br>サーブ＝サーブしたポイントの得点率。レシーブなど＝そのショットで終わったポイントのうち決めた割合（ストロークはトップ・ロブを含む）。<br>同じ性別・同じ種目で必要な本数に達した選手（ペア）を比べ、上位10%がS、次の20%がA、中央40%がB、次の20%がC、下位10%がDです。必要な本数: 攻撃・守り・総合30本、サーブ20本、駆け引きは勝負どころ20本とコース入力した決定打8本、そのほか8本。</div></details></div>'}
+ var line=function(it){var o=R.r[it.k],v="",s="";
+  if(!o.rank)v=esc(o.why);else{v=o.parts.map(function(p){return p.l+" "+(p.k=="spr"?Math.round(p.w*100):pc(p.w,p.n))}).join("・")+(it.k=="exp"?"":"（"+o.n+"本）");
+   s="基準 "+o.abs+(o.rel?" ／ 他の"+(R.pair?"ペア":"選手")+"と比較 "+o.rel+"（"+o.peers+(R.pair?"組":"人")+"中）":" ／ 比較は"+AN_MINP+(R.pair?"組":"人")+"そろうと追加（現在"+o.peers+"）")}
+  return'<div class="br" data-it="'+it.k+'" style="align-items:flex-start"><span style="flex:1;min-width:0">'+it.n+'<div class="small">'+v+(s?"<br>"+s:"")+"</div></span>"+anTag(o.rank)+"</div>"};
+ return'<div class="card" style="margin:8px 0;padding:8px"><b>🏅 '+(R.pair?"ペアの":"")+'ランク</b> <span class="small">'+(R.kind=="s"?"シングルス":"ダブルス")+"・"+R.g+'・S が最上位</span><div class="small" style="margin-top:6px"><b>攻撃・守り・駆け引き・爆発力</b></div>'+AN_AB.map(line).join("")+'<div class="small" style="margin-top:6px"><b>プレー項目</b></div>'+AN_IT.map(line).join("")+
+ '<details class="small" onclick="event.stopPropagation()"><summary>ランクの決め方</summary><div>全試合のデータから自動計算します。<br>'+
+ '<b>サーブ</b>＝1stサーブの入る確率（半分）と、サーブした時の本人の決定率・ペアの決定率（4分の1ずつ）。<br>'+
+ '<b>レシーブ</b>＝レシーブした時の本人の決定率とペアの決定率（半分ずつ）。レシーブする人は2人が1本ずつ交互で、通常は後衛が1本目として数えます（「レシーブ」で終わった記録があれば、その順番に合わせます）。<br>'+
+ '<b>爆発力</b>＝逆転が必要な場面（ゲームカウントで負けている）・大一番（準々決勝から先とファイナルゲーム）・格上相手（ほかの試合の勝率が15ポイント以上高い相手）の、ペアの得点率と本人の決定率。'+AN_EMIN+'本以上ある場面を使います。<br>'+
+ '<b>攻撃</b>＝出場したポイントのうち決めた割合。<b>守り</b>＝自分のミスで終わらなかった割合。<b>駆け引き</b>＝勝負どころの得点率と、決定打の打ち分け（半分ずつ）。ストロークなど＝そのショットで終わったポイントのうち決めた割合。<br>'+
+ 'ペアの評価では「本人」の値もペアの値で計算します。<br>'+
+ '<b>評価のしかた</b>: 本数がそろうと、まず目安の値と比べた「基準」評価が付きます。同じ性別・種目で'+AN_MINP+(R.pair?"組":"人")+'以上そろうと、入力されている他の'+(R.pair?"ペア":"選手")+'との「比較」評価を半分加えて決めます。<br>必要な本数: 攻撃・守り・総合30本、サーブ・レシーブ・爆発力20本、駆け引きは勝負どころ20本とコース入力した決定打8本、そのほか8本。</div></details></div>'}
 function anDeco(html){var t=document.createElement("div"),pl=null;t.innerHTML=html;[].forEach.call(t.querySelectorAll("div.card[data-k]"),function(e){e.insertAdjacentHTML("beforeend",anBadges(e.getAttribute("data-k")))});return t.innerHTML}
 function anKindBar(){return'<div class="row" style="margin:0 0 8px">'+[["d","ダブルス成績"],["s","シングルス成績"]].map(function(x){return'<button class="'+(anKind==x[0]?"blk":"")+'" style="padding:10px" onclick="anKind=\''+x[0]+'\';anWho=\'\';spl=null;render()">'+x[1]+"</button>"}).join("")+"</div>"}
 
