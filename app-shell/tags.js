@@ -4,21 +4,22 @@
 if(SH.indexOf("ダイレクト")>=0)SH.splice(SH.indexOf("ダイレクト"),1);
 function tgDir(x){return!!(x&&(x.dir||x.s=="ダイレクト"))}
 function tgAdd(html,after,extra){var i=html.indexOf(after);if(i<0)return html;i+=after.length;return html.slice(0,i)+extra+html.slice(i)}
-function tgBtns(d,fn){var b=function(k,l){var on=!!d[k];return fn=="sd"?B(k,"1",l,0,on):EB(k,"1",l,0,on)};return{hd:(d.s=="ボレー"?b("pc","ポーチ"):"")+b("fw","フォロー"),cr:b("dir","ダイレクト")}}
+function tgPcOk(s){return s=="ボレー"||s=="スマッシュ"}
+function tgBtns(d,fn){var b=function(k,l){var on=!!d[k];return fn=="sd"?B(k,"1",l,0,on):EB(k,"1",l,0,on)};return{hd:(tgPcOk(d.s)?b("pc","ポーチ"):"")+(d.s=="レシーブ"?b("tw","ツイスト")+b("lb","ロブ"):"")+b("fw","フォロー"),cr:b("dir","ダイレクト")}}
 var tgEn0=entry;entry=function(m){var x=tgBtns(m.dr||{},"sd"),h=tgEn0.apply(this,arguments);
  h=tgAdd(h,"sd('h','バック')\">バック</button>",x.hd);return tgAdd(h,"sd('c','ネットイン')\">ネットイン</button>",x.cr)};
 var tgPf0=peForm;peForm=function(){var x=tgBtns(pe.d,"ee"),h=tgPf0.apply(this,arguments);
  h=tgAdd(h,"ee('h','バック')\">バック</button>",x.hd);return tgAdd(h,"ee('c','ネットイン')\">ネットイン</button>",x.cr)};
-function tgSet(e,d){if(d.pc&&e.s=="ボレー")e.pc=1;else delete e.pc;if(d.fw)e.fw=1;else delete e.fw;if(d.dir)e.dir=1;else delete e.dir}
-var tgRec0=rec;rec=function(){var m=cm(),d=m&&m.dr,n=m?m.log.length:0;tgRec0.apply(this,arguments);if(d&&m.log.length>n){tgSet(m.log[m.log.length-1],d);if(d.pc||d.fw||d.dir){sv();render()}}};
+function tgSet(e,d){if(d.pc&&tgPcOk(e.s))e.pc=1;else delete e.pc;if(d.tw&&e.s=="レシーブ")e.tw=1;else delete e.tw;if(d.lb&&e.s=="レシーブ")e.lb=1;else delete e.lb;if(d.fw)e.fw=1;else delete e.fw;if(d.dir)e.dir=1;else delete e.dir}
+var tgRec0=rec;rec=function(){var m=cm(),d=m&&m.dr,n=m?m.log.length:0;tgRec0.apply(this,arguments);if(d&&m.log.length>n){tgSet(m.log[m.log.length-1],d);if(d.pc||d.fw||d.dir||d.tw||d.lb){sv();render()}}};
 var tgPes0=pes;pes=function(){var x=pe;tgPes0.apply(this,arguments);if(x&&pe===null){var m=db.ms.find(function(q){return q.id==x.id});if(m&&m.log[x.i]){tgSet(m.log[x.i],x.d);sv();render()}}};
 /* ワンタップ記録中でも、ボレーはポーチ等を選べるように「記録する」を押すまで待つ */
-var tgSd0=sd;sd=function(k,v){var m=cm(),d=m&&m.dr;if(!ar||!d||!(k=="s"?v=="ボレー":d.s=="ボレー"))return tgSd0.apply(this,arguments);
+var tgSd0=sd;sd=function(k,v){var m=cm(),d=m&&m.dr;if(!ar||!d||!(k=="s"?tgPcOk(v):tgPcOk(d.s)))return tgSd0.apply(this,arguments);
  ar=false;try{tgSd0.apply(this,arguments)}finally{ar=true}render()};
 /* 編集画面のボタンは文字の "1" でオン・オフする */
-var tgPe0=pe_;pe_=function(){tgPe0.apply(this,arguments);if(pe&&pe.d&&["pc","fw","dir"].some(function(k){return pe.d[k]})){["pc","fw","dir"].forEach(function(k){if(pe.d[k])pe.d[k]="1"});render()}};
-var tgTx0=evTxt;evTxt=function(m,e){var t=[e.pc?"ポーチ":"",e.fw?"フォロー":"",e.dir?"ダイレクト":""].filter(Boolean);return tgTx0.apply(this,arguments)+(t.length?" 〔"+t.join("・")+"〕":"")};
-function tgBox(F){var o={};F.forEach(function(x){[["ポーチ",x.pc],["フォロー",x.fw],["ダイレクト",tgDir(x)]].forEach(function(p){if(p[1])(o[p[0]]=o[p[0]]||[0,0])[x.k=="w"?0:1]++})});return Object.keys(o).length?bars(o,"ポーチ・フォロー・ダイレクト","得点","ミス"):""}
+var tgPe0=pe_;pe_=function(){tgPe0.apply(this,arguments);if(pe&&pe.d&&["pc","fw","dir","tw","lb"].some(function(k){return pe.d[k]})){["pc","fw","dir","tw","lb"].forEach(function(k){if(pe.d[k])pe.d[k]="1"});render()}};
+var tgTx0=evTxt;evTxt=function(m,e){var t=[e.pc?"ポーチ":"",e.tw?"ツイスト":"",e.lb?"ロブ":"",e.fw?"フォロー":"",e.dir?"ダイレクト":""].filter(Boolean);return tgTx0.apply(this,arguments)+(t.length?" 〔"+t.join("・")+"〕":"")};
+function tgBox(F){var o={};F.forEach(function(x){[["ポーチ",x.pc],["レシーブ ツイスト",x.tw],["レシーブ ロブ",x.lb],["フォロー",x.fw],["ダイレクト",tgDir(x)]].forEach(function(p){if(p[1])(o[p[0]]=o[p[0]]||[0,0])[x.k=="w"?0:1]++})});return Object.keys(o).length?bars(o,"ポーチ・フォロー・ダイレクト","得点","ミス"):""}
 /* ランキング等の「ダイレクト決定／ミス」にも、新しい記録を数える */
 var tgAg0=agg;agg=function(l,mode,rl){var A=tgAg0.apply(this,arguments);
  if(!l.some(function(m){return(m.log||[]).some(function(e){return e.dir})}))return A;
