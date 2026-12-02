@@ -83,13 +83,13 @@ function sgEvForm(){var e=db.ev.find(function(x){return x.id==eid});if(!e)return
  var h='<div id="sgEvM" style="position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.5);z-index:9999;overflow:auto;padding:14px"><div class="card" style="max-width:420px;margin:0 auto"><b>✏️ イベントの設定</b>'+
  S("イベント名")+'<input id="sgE_n" '+I+' value="'+esc(e.name||"")+'">'+S("日付")+'<input id="sgE_d" type="date" '+I+' value="'+d+'">'+S("場所（空欄で削除）")+'<input id="sgE_p" '+I+' value="'+esc(e.place||"")+'">'+
  S("サーフェス")+'<select id="sgE_s" '+I+'><option value="">未設定</option>'+SURF.map(function(s){return'<option value="'+s+'"'+(e.surf==s?" selected":"")+">"+s+"</option>"}).join("")+"</select>"+
- S("1試合のゲーム数（初期値）")+'<select id="sgE_g" '+I+'>'+[5,7,9].map(function(g){return'<option value="'+g+'"'+((e.gn||7)==g?" selected":"")+">"+g+"ゲーム</option>"}).join("")+'</select><label class="small" style="display:block;margin-top:4px"><input id="sgE_a" type="checkbox"> 既存の試合もこのゲーム数に変更（記録済みの得点は変わりません）</label>'+
+ S("試合の種類（大会記録に載せるか）")+'<select id="sgE_o" '+I+'><option value="">自動（名前に「練習」を含むと練習試合）</option><option value="1"'+(e.off===true?" selected":"")+'>公式戦</option><option value="0"'+(e.off===false?" selected":"")+'>練習試合</option></select>'+S("1試合のゲーム数（初期値）")+'<select id="sgE_g" '+I+'>'+[5,7,9].map(function(g){return'<option value="'+g+'"'+((e.gn||7)==g?" selected":"")+">"+g+"ゲーム</option>"}).join("")+'</select><label class="small" style="display:block;margin-top:4px"><input id="sgE_a" type="checkbox"> 既存の試合もこのゲーム数に変更（記録済みの得点は変わりません）</label>'+
  '<div class="row" style="margin-top:12px"><button class="on" onclick="sgEvSave()">保存</button><button onclick="sgEvClose()">キャンセル</button></div></div></div>';
  document.body.insertAdjacentHTML("beforeend",h)}
 function sgEvSave(){var e=db.ev.find(function(x){return x.id==eid});if(!e){sgEvClose();return}var $=function(i){return document.getElementById(i)},n=$("sgE_n").value.trim();if(!n){alert("イベント名を入力してください");return}
  e.name=n;var d=$("sgE_d").value;if(d)e.date=d.replace(/-/g,"/").replace(/\/0/g,"/");
  var pl=$("sgE_p").value.trim();if(pl!=(e.place||"")){e.place=pl;e.wx=null;e.geo=null;e.wxT=0}
- var s=$("sgE_s").value;if(s)e.surf=s;else delete e.surf;
+ var s=$("sgE_s").value;if(s)e.surf=s;else delete e.surf;var o=$("sgE_o").value;if(o==="1")e.off=true;else if(o==="0")e.off=false;else delete e.off;
  var g=+$("sgE_g").value;if(g!=(e.gn||7)||$("sgE_a").checked){e.gn=g;if($("sgE_a").checked)db.ms.forEach(function(m){if(m.ev==e.id&&!m.ro)m.n=g})}
  sgEvClose();sv();render();if(e.place&&typeof wxLoad=="function")wxLoad(e)}
 evEdit=sgEvForm;
