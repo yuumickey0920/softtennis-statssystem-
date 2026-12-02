@@ -1,5 +1,6 @@
 import crypto from "node:crypto"
 import { pool } from "@/lib/db"
+import { copyDocs, matchesOf, nn, rawNames, teamNames } from "@/lib/share"
 import { adminCode, ensureSchema, getSession, mint, noStore, normCode } from "@/lib/auth"
 
 export const dynamic = "force-dynamic"
@@ -127,6 +128,118 @@ export async function POST(req: Request) {
       [id],
     )
     return Response.json({ ok: true, moved: r.rowCount }, { headers: noStore })
+  }
+
+
+  /* ---- 同名の選手のスタッツ共有（管理者のみ） ---- */
+  const loadTeam = async (t: { id: string; name: string }) => {
+    const ms = (await pool.query("SELECT id, j FROM st_docs WHERE col = $1 AND NOT deleted", [t.id + "~ms"])).rows
+      .map((r: any) => {
+        try {
+          return JSON.parse(r.j)
+        } catch {
+          return null
+        }
+      })
+      .filter(Boolean)
+    const pr = (await pool.query("SELECT j FROM st_docs WHERE col = $1 AND id = 'pf' AND NOT deleted", [t.id + "~cfg"])).rows[0]
+    let pf: any = {}
+    try {
+      pf = pr && pr.j ? JSON.parse(pr.j) : {}
+    } catch {}
+    return { ms, pf }
+  }
+
+  if (act === "dups") {
+    const teams = (await pool.query("SELECT id, name FROM st_teams ORDER BY created_at")).rows
+    const by: Record<string, { name: string; teams: { id: string; name: string; n: number }[] }> = {}
+    for (const t of teams) {
+      const d = await loadTeam(t)
+      teamNames(t.name, d.ms, d.pf).forEach((n) => {
+        const x = (by[n] = by[n] || { name: n, teams: [] })
+        x.teams.push({ id: t.id, name: t.name, n: matchesOf(t.name, d.ms, n).length })
+      })
+    }
+    const dups = Object.values(by)
+      .filter((x) => x.teams.length >= 2)
+      .sort((a, b) => a.name.localeCompare(b.name, "ja"))
+    const cp = (
+      await pool.query("SELECT col, id, j FROM st_docs WHERE col LIKE '%~ms' AND NOT deleted AND j LIKE '%\"cp\":{%'")
+    ).rows
+    const sh: Record<string, { from: string; to: string; name: string; n: number }> = {}
+    cp.forEach((r: any) => {
+      try {
+        const m = JSON.parse(r.j)
+        const to = String(r.col).split("~")[0]
+        const k = to + "|" + m.cp.t + "|" + m.cp.n
+        sh[k] = sh[k] || { from: m.cp.t, to, name: m.cp.n, n: 0 }
+        sh[k].n++
+      } catch {}
+    })
+    return Response.json({ dups, shares: Object.values(sh) }, { headers: noStore })
+  }
+
+  if (act === "share" || act === "unshare") {
+    const q = async (id: unknown) => (await pool.query("SELECT id, name FROM st_teams WHERE id = $1", [String(id || "")])).rows[0]
+    const from = await q(b.from)
+    const to = await q(b.to)
+    const name = nn(b.name)
+    if (!from || !to || !name || from.id === to.id) return bad("チームと選手名を確認してください")
+    const alKey = (n: string, tn: string) => tn + "|" + n
+    const readAl = async () => {
+      const r = (await pool.query("SELECT j FROM st_docs WHERE col = $1 AND id = 'al' AND NOT deleted", [to.id + "~cfg"])).rows[0]
+      try {
+        return r && r.j ? JSON.parse(r.j) : {}
+      } catch {
+        return {}
+      }
+    }
+    const put = (col: string, id: string, j: string) =>
+      pool.query(
+        `INSERT INTO st_docs (col, id, j, deleted) VALUES ($1, $2, $3, false)
+         ON CONFLICT (col, id) DO UPDATE SET j = EXCLUDED.j, deleted = false, rev = nextval('st_rev'), updated_at = now()`,
+        [col, id, j],
+      )
+    if (act === "share") {
+      const src = await loadTeam(from)
+      const evs = (await pool.query("SELECT j FROM st_docs WHERE col = $1 AND NOT deleted", [from.id + "~ev"])).rows
+        .map((r: any) => {
+          try {
+            return JSON.parse(r.j)
+          } catch {
+            return null
+          }
+        })
+        .filter(Boolean)
+      const list = matchesOf(from.name, src.ms, name)
+      if (!list.length) return bad("コピー元に、その選手の試合がありません")
+      const c = copyDocs(from.id, from.name, name, list, evs)
+      for (const e of c.ev) await put(to.id + "~ev", e.id, JSON.stringify(e))
+      for (const m of c.ms) await put(to.id + "~ms", m.id, JSON.stringify(m))
+      // 元チームの同名選手を、コピー先チームの同名選手と同じ人として扱う
+      const al = await readAl()
+      const dst = rawNames(to.name, (await loadTeam(to)).ms, name)[0] || name
+      rawNames(from.name, src.ms, name).forEach((raw) => (al[alKey(raw, from.name)] = alKey(dst, to.name)))
+      await put(to.id + "~cfg", "al", JSON.stringify(al))
+      return Response.json({ ok: true, matches: c.ms.length, events: c.ev.length }, { headers: noStore })
+    }
+    const rows = (await pool.query("SELECT col, id, j FROM st_docs WHERE col IN ($1, $2) AND NOT deleted AND j LIKE '%\"cp\":{%'", [to.id + "~ms", to.id + "~ev"])).rows
+    let n = 0
+    for (const r of rows) {
+      try {
+        const d = JSON.parse(r.j)
+        if (d.cp && d.cp.t === from.id && nn(d.cp.n) === name) {
+          await pool.query("UPDATE st_docs SET j = NULL, deleted = true, rev = nextval('st_rev'), updated_at = now() WHERE col = $1 AND id = $2", [r.col, r.id])
+          n++
+        }
+      } catch {}
+    }
+    const al = await readAl()
+    Object.keys(al).forEach((k) => {
+      if (k.startsWith(from.name + "|") && nn(k.slice(from.name.length + 1)) === name) delete al[k]
+    })
+    await put(to.id + "~cfg", "al", JSON.stringify(al))
+    return Response.json({ ok: true, removed: n }, { headers: noStore })
   }
 
   return bad("unknown action")
