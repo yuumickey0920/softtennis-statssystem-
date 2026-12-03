@@ -1,6 +1,6 @@
 import crypto from "node:crypto"
 import { pool } from "@/lib/db"
-import { copyDocs, matchesOf, nn, rawNames, teamNames } from "@/lib/share"
+import { aliasNames, copyDocs, matchesOf, nn, rawNames, teamNames } from "@/lib/share"
 import { adminCode, ensureSchema, getSession, mint, noStore, normCode } from "@/lib/auth"
 
 export const dynamic = "force-dynamic"
@@ -211,9 +211,15 @@ export async function POST(req: Request) {
           }
         })
         .filter(Boolean)
-      const list = matchesOf(from.name, src.ms, name)
+      const fa = (await pool.query("SELECT j FROM st_docs WHERE col = $1 AND id = 'al' AND NOT deleted", [from.id + "~cfg"])).rows[0]
+      let fal: any = {}
+      try {
+        fal = fa && fa.j ? JSON.parse(fa.j) : {}
+      } catch {}
+      const names = aliasNames(from.name, fal, name)
+      const list = matchesOf(from.name, src.ms, name, names)
       if (!list.length) return bad("コピー元に、その選手の試合がありません")
-      const c = copyDocs(from.id, from.name, name, list, evs)
+      const c = copyDocs(from.id, from.name, name, list, evs, names)
       for (const e of c.ev) await put(to.id + "~ev", e.id, JSON.stringify(e))
       for (const m of c.ms) await put(to.id + "~ms", m.id, JSON.stringify(m))
       // 元チームの同名選手を、コピー先チームの同名選手と同じ人として扱う

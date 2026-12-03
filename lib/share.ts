@@ -60,18 +60,60 @@ export function teamNames(team: string, ms: any[], pf: any): Set<string> {
   return set
 }
 
-/** 名前の選手が自チーム側にいる試合 */
-export function matchesOf(team: string, ms: any[], name: string): any[] {
-  return ms.filter((m) => m && !m.cp && ownSideNames(team, m).includes(nn(name)))
+/** 同じ人としてまとめた名前（チームの「同じ選手にする」設定）。name と同じ人の名前を全部返す */
+export function aliasNames(team: string, al: any, name: string): Set<string> {
+  const set = new Set<string>([nn(name)])
+  const map: Record<string, string> = al && typeof al === "object" ? al : {}
+  const canon = (k: string): string => {
+    let c = k
+    for (let i = 0; i < 5 && map[c]; i++) c = map[c]
+    return c
+  }
+  const roots = new Set<string>()
+  Object.keys(map).forEach((k) => {
+    const i = k.indexOf("|")
+    if (i >= 0 && nn(k.slice(i + 1)) === nn(name)) roots.add(canon(k))
+    const v = map[k]
+    const j = typeof v === "string" ? v.indexOf("|") : -1
+    if (j >= 0 && nn(v.slice(j + 1)) === nn(name)) roots.add(canon(v))
+  })
+  Object.keys(map).forEach((k) => {
+    if (roots.has(canon(k))) {
+      const i = k.indexOf("|")
+      if (i >= 0) set.add(nn(k.slice(i + 1)))
+    }
+  })
+  roots.forEach((r) => {
+    const i = r.indexOf("|")
+    if (i >= 0) set.add(nn(r.slice(i + 1)))
+  })
+  return set
+}
+
+/** 名前の選手が自チーム側にいる試合（同じ人としてまとめた名前も含む）。団体戦は同じ団体戦の全対戦も入れる */
+export function matchesOf(team: string, ms: any[], name: string, names?: Set<string>): any[] {
+  const set = names || new Set<string>([nn(name)])
+  const hit = ms.filter((m) => m && !m.cp && ownSideNames(team, m).some((n) => set.has(n)))
+  const ties = new Set(hit.filter((m) => m.tz && m.tz.id).map((m) => m.tz.id))
+  if (!ties.size) return hit
+  const ids = new Set(hit.map((m) => m.id))
+  return hit.concat(ms.filter((m) => m && !m.cp && m.tz && ties.has(m.tz.id) && !ids.has(m.id)))
 }
 
 export const newId = (from: string, id: string): string => "x" + from.slice(0, 6) + "-" + id
 
 /** コピー先に入れる試合・大会（元のデータは変えない）。from=コピー元のチームID */
-export function copyDocs(from: string, fromName: string, name: string, ms: any[], evs: any[]): { ms: any[]; ev: any[] } {
+export function copyDocs(from: string, fromName: string, name: string, ms: any[], evs: any[], names?: Set<string>): { ms: any[]; ev: any[] } {
   const evIds = new Set(ms.map((m) => m.ev))
+  const set = names || new Set<string>([nn(name)])
+  // 試合がなくても、その選手の名前が書かれているイベント（進行表・参加者など）も抜けなくコピーする
   const outEv = evs
-    .filter((e) => e && evIds.has(e.id))
+    .filter((e) => {
+      if (!e) return false
+      if (evIds.has(e.id)) return true
+      const t = nn(JSON.stringify({ ...e, cp: undefined }))
+      return [...set].some((n) => n.length >= 2 && t.includes(n))
+    })
     .map((e) => ({ ...e, id: newId(from, e.id), cp: { t: from, n: name } }))
   const outMs = ms.map((m) => ({ ...m, sa: m.sa || fromName, id: newId(from, m.id), ev: m.ev ? newId(from, m.ev) : m.ev, cp: { t: from, n: name } }))
   return { ms: outMs, ev: outEv }

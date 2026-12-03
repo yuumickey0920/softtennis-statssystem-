@@ -2489,7 +2489,16 @@ var ogVs0=vStat;vStat=function(){var t=document.createElement("div");t.innerHTML
  return t.innerHTML};
 
 /* ---- 大会記録 ---- */
-var rcAsc=false,rcOpen={};
+var rcAsc=false,rcOpen={},rcF={t:"",c:"",g:"",q:"",s:"新しい順"};
+function rcTy(m){return m.tz?"t":m.sg?"s":"d"}
+function rcOkE(x){return(!rcF.t||rcF.t==x.type)&&(!rcF.g||rcF.g==x.g)}
+function rcOkM(m){return(!rcF.t||rcF.t==rcTy(m))&&(!rcF.g||rcF.g==(m.g||"男子"))}
+function rcNorm(t){return String(t||"").normalize("NFKC").toLowerCase().replace(/\s+/g,"")}
+/* 試合の並び: リーグ → 1回戦 → … → 準々決勝 → 準決勝 → 3位決定戦 → 決勝（勝ち進んだ順） */
+function rcOrd(m){var s0=String(m.st||""),r=String(m.rd||"").normalize("NFKC").replace(/\s/g,""),st=/リーグ/.test(s0+r)?0:/決勝T/.test(s0)?2:/位T/.test(s0)?3+(parseInt(s0)||0)/100:1,x,rr=0;
+ if(/準々決勝|準準決勝/.test(r))rr=50;else if(/準決勝/.test(r))rr=60;else if(/(3|三)位決定/.test(r))rr=65;else if(/^決勝/.test(r))rr=70;else if(x=r.match(/(\d+)回戦/))rr=+x[1];else if(x=r.match(/第(\d+)/))rr=+x[1];
+ return[st,rr,(m.tz&&m.tz.i)||0,m.d||0]}
+function rcCmp(a,b){var x=rcOrd(a),y=rcOrd(b),i;for(i=0;i<4;i++)if(x[i]!=y[i])return x[i]-y[i];return 0}
 function rcOff(e){return e.off===true?true:e.off===false?false:evCat(e.id)!="練習"}
 function rcCore(n){return rsSplit(n).base.replace(/(令和|平成)?\d+年度?/g,"").replace(/第\d+回/g,"").replace(/\d+/g,"")}
 function rcCls(x){if(x.type=="t")return x.school==OUR?"g":"";var own=(x.players||[]).filter(obOwnKey);if(!own.length)return x.school==OUR?"g":"";return own.some(function(k){return!ogIs(k)})?"g":"ob"}
@@ -2497,21 +2506,27 @@ function rcList(){var G=rsGroups(),K=spEvKinds(),T={};db.ev.forEach(function(e){
   var ev=g.ids.map(function(i){return db.ev.find(function(x){return x.id==i})}).filter(Boolean);
   if(!ev.some(rcOff)||!g.ids.some(function(i){return K[i]=="own"}))return;
   var f=ev.slice().sort(function(a,b){return evDate(a.id)-evDate(b.id)})[0];T[id]={id:id,ids:g.ids,name:g.name||e.name,d:evDate(f.id),date:f.date,core:rcCore(g.name||e.name)}});
- return Object.keys(T).map(function(k){return T[k]}).sort(function(a,b){return rcAsc?a.d-b.d:b.d-a.d})}
+ var l=Object.keys(T).map(function(k){return T[k]});
+ return l.sort(function(a,b){return rcF.s=="大会名順"?(a.name.localeCompare(b.name,"ja")||b.d-a.d):rcF.s=="古い順"?a.d-b.d:b.d-a.d})}
+/* 絞り込み（種目・性別・現役/OB・OG・検索） */
+function rcFilter(L,R){var q=rcNorm(rcF.q),act=rcF.t||rcF.g||rcF.c;return L.filter(function(T){var es=R.filter(function(x){return x.ev==T.id}),ms=db.ms.filter(function(m){return T.ids.indexOf(m.ev)>=0});
+  if(act&&!(es.some(function(x){return rcOkE(x)&&(!rcF.c||rcCls(x)==rcF.c)})||ms.some(function(m){var k=ogMk(m);return k&&rcOkM(m)&&(!rcF.c||k==rcF.c)})))return false;
+  if(q){var t=rcNorm(T.name+" "+T.date)+es.map(function(x){return rcNorm(x.name+" "+x.school)}).join(" ")+ms.map(function(m){return rcNorm((m.a||[]).concat(m.b||[],[m.sa,m.sb]).join(" "))}).join(" ");if(t.indexOf(q)<0)return false}
+  return true})}
 function rcDiv(x){return x.g+RS_TY[x.type]+(x.tr?"（"+x.tr+"）":"")}
 function rcNm(x){return esc(x.name)+(x.type=="t"?"":' <span class="small">'+esc(x.school)+"</span>")}
 function rcSpan(x){var c;if(x.type=="t")c=rcCls(x);
  var nm=x.type=="t"?ogMark(esc(x.name),c):String(x.name).split("・").map(function(n){var k=(x.players||[]).filter(function(q){return q.slice(q.indexOf("|")+1)==n})[0];return ogMark(esc(n),k?ogKC(k):(x.school==OUR?"g":""))}).join("・");
  return nm+(x.type=="t"?"":' <span class="small">'+esc(x.school)+"</span>")}
-function rcTop(R,T){var l=R.filter(function(x){return x.ev==T.id&&x.rank<=3});if(!l.length)return'<div class="small">ベスト4までの結果は未入力です</div>';var G={};
+function rcTop(R,T){var l=R.filter(function(x){return x.ev==T.id&&x.rank<=3&&rcOkE(x)});if(!l.length)return'<div class="small">ベスト4までの結果は未入力です</div>';var G={};
  l.forEach(function(x){var k=RS_ORD[x.type]+"|"+(x.g=="男子"?0:1)+"|"+x.tr;(G[k]||(G[k]=[])).push(x)});
  return Object.keys(G).sort().map(function(k){var a=G[k].sort(function(p,q){return p.rank-q.rank||rsCmp(p.ord,q.ord)});return'<div style="margin-top:4px"><span class="small">'+esc(rcDiv(a[0]))+"</span>"+a.map(function(x){return'<div style="font-size:13px">'+rsIcon(x.rank)+" <b>"+rsTitle(x.rank)+"</b> "+rcSpan(x)+"</div>"}).join("")+"</div>"}).join("")}
-function rcMatch(m){var t=ogSide(m),c=calc(m),w=c.over,nm=function(s){return esc(((s?m.b:m.a)||[]).filter(Boolean).join("・"))},nmo=function(s){return((s?m.b:m.a)||[]).map(function(n,i){return String(n||"").trim()?ogMark(esc(n),ogKC(PSc(m,s*2+i)+"|"+n)||(obOwnSide(m,s)&&PSc(m,s*2+i)==OUR?"g":"")):""}).filter(Boolean).join("・")};
- return'<div style="border-top:1px solid var(--bd);padding:5px 0;font-size:13px"><span class="small">'+esc([m.g||"男子",m.tz?"団体":m.sg?"シングルス":"ダブルス",RL(m)].filter(Boolean).join(" ／ "))+"</span><div>"+(w?(w==t+1?"〇 ":"✕ "):"▫ ")+"<b>"+nmo(t)+"</b> "+GS(m,c,t)+" - "+GS(m,c,1-t)+" "+nm(1-t)+' <span class="small">'+esc(t?SA(m):m.sb)+"</span></div></div>"}
-function rcPlace(R,T,cls){var l=R.filter(function(x){return x.ev==T.id&&rcCls(x)==cls}).sort(function(a,b){return(RS_ORD[a.type]-RS_ORD[b.type])||(a.g==b.g?0:a.g=="男子"?-1:1)||a.rank-b.rank||rsCmp(a.ord,b.ord)});
+function rcMatch(m){var t=ogSide(m),c=calc(m),w=c.over,nm=function(s){return esc(((s?m.b:m.a)||[]).filter(Boolean).join("・"))},nmo=function(s){return((s?m.b:m.a)||[]).map(function(n,i){return String(n||"").trim()&&!/未入力/.test(n)?ogMark(esc(n),ogKC(PSc(m,s*2+i)+"|"+n)||(obOwnSide(m,s)&&PSc(m,s*2+i)==OUR?"g":"")):""}).filter(Boolean).join("・")||"選手未入力"};
+ return'<div style="border-top:1px solid var(--bd);padding:5px 0;font-size:13px"><span class="small">'+esc([m.g||"男子",m.tz?"団体":m.sg?"シングルス":"ダブルス",RL(m)].filter(Boolean).join(" ／ "))+"</span><div>"+(w?(w==t+1?"〇 ":"✕ "):"▫ ")+"<b>"+nmo(t)+"</b> "+GS(m,c,t)+" - "+GS(m,c,1-t)+" "+nmo(1-t)+' <span class="small">'+esc(t?SA(m):m.sb)+"</span></div></div>"}
+function rcPlace(R,T,cls){var l=R.filter(function(x){return x.ev==T.id&&rcCls(x)==cls&&rcOkE(x)}).sort(function(a,b){return(RS_ORD[a.type]-RS_ORD[b.type])||(a.g==b.g?0:a.g=="男子"?-1:1)||a.rank-b.rank||rsCmp(a.ord,b.ord)});
  return l.map(function(x){return'<div style="font-size:13px">'+rsIcon(x.rank)+" <b>"+rsTitle(x.rank)+'</b> <span class="small">'+esc(rcDiv(x))+"</span> "+rcSpan(x)+"</div>"}).join("")}
-function rcSec(R,T,cls,title){var p=rcPlace(R,T,cls),ms=db.ms.filter(function(m){return T.ids.indexOf(m.ev)>=0&&ogMk(m)==cls}).sort(cmpM);if(!p&&!ms.length)return"";
- return'<div style="margin-top:8px;padding:2px 0 2px 8px;border-left:4px solid '+OG_M[cls]+'"><b>'+title+"</b>"+(p?'<div style="margin:4px 0">'+p+"</div>":"")+(ms.length?'<div class="small" style="margin-top:4px">試合成績（'+ms.length+"試合）</div>"+ms.map(rcMatch).join(""):"")+"</div>"}
+function rcSec(R,T,cls,title){var p=rcPlace(R,T,cls),ms=db.ms.filter(function(m){return T.ids.indexOf(m.ev)>=0&&ogMk(m)==cls&&rcOkM(m)}).sort(rcCmp);if(!p&&!ms.length)return"";var last=null,rows=ms.map(function(m){var lb=[m.st,m.rd].filter(Boolean).join(" "),hd="";if(lb!==last&&(lb||last)){hd='<div class="small" style="margin-top:6px;font-weight:700">▸ '+esc(lb||"その他")+"</div>"}last=lb;return hd+rcMatch(m)});
+ return'<div style="margin-top:8px;padding:2px 0 2px 8px;border-left:4px solid '+OG_M[cls]+'"><b>'+title+"</b>"+(p?'<div style="margin:4px 0">'+p+"</div>":"")+(ms.length?'<div class="small" style="margin-top:4px">試合成績（'+ms.length+"試合・リーグ→回戦→決勝の順）</div>"+rows.join(""):"")+"</div>"}
 function rcPast(R,T,L){var o=L.filter(function(x){return x.id!=T.id&&x.d<=T.d&&T.core.length>=2&&x.core.length>=2&&(x.core.indexOf(T.core)>=0||T.core.indexOf(x.core)>=0)});if(!o.length)return"";
  return'<div style="margin-top:10px"><b>🕘 過去の同じ大会</b> <span class="small">（イベント名が同じ大会・日付順）</span>'+o.map(function(x){var g=rcPlace(R,x,"g"),b=rcPlace(R,x,"ob");
   return'<div style="border-top:1px solid var(--bd);margin-top:6px;padding-top:6px"><div><b>'+esc(x.date)+"</b> "+esc(x.name)+"</div>"+(g?'<div style="margin:3px 0;padding-left:6px;border-left:4px solid '+OG_M.g+'"><span class="small">自チーム</span>'+g+"</div>":"")+(b?'<div style="margin:3px 0;padding-left:6px;border-left:4px solid '+OG_M.ob+'"><span class="small">OB・OG</span>'+b+"</div>":"")+(!g&&!b?'<div class="small">自チーム・OB・OGの順位の記録なし</div>':"")+"</div>"}).join("")+"</div>"}
@@ -2523,11 +2538,16 @@ function rcEdit(){var opt=function(v,a,b){return'<option value="">自動</option
  all=plist(db.ms),ks=Object.keys(all).filter(obOwnKey).sort(function(a,b){return ogIs(a)-ogIs(b)||all[a].n.localeCompare(all[b].n,"ja")}),
  pl=ks.map(function(k){var o=ogPf(k);return'<div class="br" style="align-items:center;gap:6px"><span style="flex:1;min-width:0;font-size:13px">'+esc(all[k].n)+' <span class="small">'+esc(all[k].s)+"・"+(ogIs(k)?"OB・OG":"現役")+'</span></span><select style="margin:0;width:auto" data-k="'+esc(k)+'" onchange="rcSetOb(this.dataset.k,this.value)">'+opt(o.ob,"OB・OG","現役")+"</select></div>"}).join("");
  return'<details class="card" style="margin-top:10px"><summary><b>🛠 区分の編集</b> <span class="small">（公式戦／練習試合・OB・OG／現役）</span></summary><div class="small" style="margin:6px 0">公式戦は、イベント名に「練習」を含まないものを自動で公式戦にしています。</div><b>イベント</b>'+ev+'<div style="margin-top:8px"><b>選手（自チーム扱い）</b></div>'+(pl||'<div class="small">該当なし</div>')+"</details>"}
-function vRecord(){var L=rcList(),R=rsData();
- var h='<div class="card"><b>🏅 大会記録</b> <span class="small">公式戦のみ</span><div class="small" style="margin-top:4px"><span>'+ogMark("現役","g")+" "+ogMark("OB・OG","ob")+'</span> のマーカーで表示。ベスト4まで。タップで詳細と過去の同じ大会。</div><div class="row" style="margin-top:6px"><button onclick="rcAsc=!rcAsc;render()">'+(rcAsc?"⇅ 古い順":"⇅ 新しい順")+"</button></div></div>";
- if(!L.length)h+='<div class="card small">公式戦の記録がまだありません。イベント名に「練習」を含まないイベントが対象です。</div>';
+function rcSet(k,v){rcF[k]=(rcF[k]==v&&k!="s")?"":v;rcAsc=rcF.s=="古い順";render()}
+function rcBar(){var B=function(k,v,l){return'<button class="'+(rcF[k]==v?"on":"")+'" style="padding:6px 10px;margin:2px 3px 2px 0" onclick="rcSet(\''+k+"','"+v+"')\">"+(l||v)+"</button>"},G=function(t,k,a){return'<div style="margin-top:4px"><span class="small">'+t+"</span> "+a.map(function(x){return B(k,x[0],x[1])}).join("")+"</div>"};
+ return'<div class="card"><input id="rcq" placeholder="🔍 大会名・選手名・学校名で検索" value="'+esc(rcF.q)+'" onchange="rcF.q=this.value.trim();render()" onkeydown="if(event.key==\'Enter\')this.blur()" style="margin:0 0 4px">'+
+  G("種目","t",[["d","ダブルス"],["s","シングルス"],["t","団体"]])+G("区分","c",[["g","現役"],["ob","OB・OG"]])+G("性別","g",[["男子","男子"],["女子","女子"]])+G("並び","s",[["新しい順","新しい順"],["古い順","古い順"],["大会名順","大会名順"]])+
+  (rcF.t||rcF.c||rcF.g||rcF.q?'<div style="margin-top:6px"><button onclick="rcF.t=rcF.c=rcF.g=rcF.q=\'\';render()">✕ 絞り込みを解除</button></div>':"")+"</div>"}
+function vRecord(){var A=rcList(),R=rsData(),L=rcFilter(A,R);
+ var h='<div class="card"><b>🏅 大会記録</b> <span class="small">公式戦のみ・'+L.length+"／"+A.length+'大会</span><div class="small" style="margin-top:4px"><span>'+ogMark("現役","g")+" "+ogMark("OB・OG","ob")+"</span> のマーカーで表示（同じチーム・OB・OGと対戦した相手にも付きます）。ベスト4まで。タップで詳細と過去の同じ大会。</div></div>"+rcBar();
+ if(!L.length)h+='<div class="card small">'+(A.length?"条件に合う大会がありません。":"公式戦の記録がまだありません。イベント名に「練習」を含まないイベントが対象です。")+"</div>";
  L.forEach(function(T){var op=!!rcOpen[T.id];
-  h+='<div class="card" style="padding:10px"><div style="cursor:pointer" onclick="rcTog(\''+T.id+'\')"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(T.date)+" "+esc(T.name)+'</b><span class="small">'+(op?"▲":"▼")+"</span></div>"+rcTop(R,T)+"</div>"+(op?rcSec(R,T,"g","🟩 自チームの試合成績")+rcSec(R,T,"ob","🎓 OB・OGの試合成績")+rcPast(R,T,L):"")+"</div>"});
+  h+='<div class="card" style="padding:10px"><div style="cursor:pointer" onclick="rcTog(\''+T.id+'\')"><div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(T.date)+" "+esc(T.name)+'</b><span class="small">'+(op?"▲":"▼")+"</span></div>"+rcTop(R,T)+"</div>"+(op?rcSec(R,T,"g","🟩 自チームの試合成績")+rcSec(R,T,"ob","🎓 OB・OGの試合成績")+rcPast(R,T,A):"")+"</div>"});
  return h+rcEdit()}
 var rcTB0=TABL;TABL=function(e){var l=rcTB0.apply(this,arguments);l.push(["🏅 大会記録",vRecord,"rc"]);return l};
 var rcGb0=gbar;gbar=function(){return TBK()=="rc"?"":rcGb0.apply(this,arguments)};
