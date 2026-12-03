@@ -23,14 +23,15 @@ var ogVr0=vRes;vRes=function(){var t=document.createElement("div");t.innerHTML=o
  return t.innerHTML};
 
 /* ---- 選手一覧・スタッツ: 現役の下にOB・OG ---- */
-function ogBlock(t,sel,isOb,label){var all=[].slice.call(t.querySelectorAll(sel));if(!all.length)return;var ob=all.filter(isOb);if(!ob.length)return;
+function ogBlock(t,sel,isOb,label,det){var all=[].slice.call(t.querySelectorAll(sel));if(!all.length)return;var ob=all.filter(isOb);if(!ob.length)return;
+ function ext(e){var r=[e],n=e.nextElementSibling;if(det)while(n&&!n.hasAttribute("data-k")&&!n.hasAttribute("data-p")&&!n.hasAttribute("data-og")){r.push(n);n=n.nextElementSibling}return r}
  var cur=all.filter(function(e){return ob.indexOf(e)<0&&isCur(e)}),last=cur.length?cur[cur.length-1]:null;
  function isCur(e){return e.getAttribute("data-k")?e.getAttribute("data-k").indexOf(OUR+"|")==0:true}
- var ref=last?last.nextSibling:ob[0],h=document.createElement("div");h.innerHTML='<div data-og="1" style="font-weight:700;margin:12px 0 6px">'+label+' <span class="small">（'+ob.length+"）</span></div>";
- var par=(last||ob[0]).parentNode;if(ref&&ref.parentNode!=par)ref=null;ob.forEach(function(e){if(e===ref)ref=e.nextSibling});
- par.insertBefore(h.firstChild,ref);ob.forEach(function(e){e.style.background=OG_C.ob;par.insertBefore(e,ref)})}
+ var ref=last?(function(x){return x[x.length-1].nextSibling})(ext(last)):ob[0],h=document.createElement("div");h.innerHTML='<div data-og="1" style="font-weight:700;margin:12px 0 6px">'+label+' <span class="small">（'+ob.length+"）</span></div>";
+ var par=(last||ob[0]).parentNode;if(ref&&ref.parentNode!=par)ref=null;var mv=[];ob.forEach(function(e){ext(e).forEach(function(x){mv.push(x)})});mv.forEach(function(e){if(e===ref)ref=e.nextSibling});
+ par.insertBefore(h.firstChild,ref);ob.forEach(function(e){e.style.background=OG_C.ob});mv.forEach(function(e){par.insertBefore(e,ref)})}
 var ogPl0=plHtml;plHtml=function(){var t=document.createElement("div");t.innerHTML=ogPl0.apply(this,arguments);
- ogBlock(t,"div.card[data-k]",function(e){return ogIs(e.getAttribute("data-k"))},"🎓 OB・OG");return t.innerHTML};
+ ogBlock(t,"div.card[data-k]",function(e){return ogIs(e.getAttribute("data-k"))},"🎓 OB・OG",true);return t.innerHTML};
 function ogNames(){var o={};var all=plist(db.ms);Object.keys(all).forEach(function(k){if(!obOwnKey(k))return;var n=all[k].n;if(!ogIs(k))o[n]=0;else if(o[n]!==0)o[n]=1});return o}
 var ogVs0=vStat;vStat=function(){var t=document.createElement("div");t.innerHTML=ogVs0.apply(this,arguments);var N=ogNames();
  var ob=function(e){var n=e.getAttribute("data-n");if(!n)return false;var p=n.split("・");return p.every(function(x){return N[x]===1})};
