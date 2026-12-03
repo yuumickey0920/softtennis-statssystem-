@@ -2803,12 +2803,13 @@ function flTrend(ms,name){var G={};
  ms.forEach(function(m){var c=calc(m),d=new Date(mDate(m));if(isNaN(d.getTime())||!(c.over||c.pts.length))return;
   var key=flMode=="m"?d.getFullYear()+"/"+("0"+(d.getMonth()+1)).slice(-2):""+pfFy(d),g=G[key]=G[key]||{n:0,w:0,p:0,pw:0};
   if(c.over){g.n++;if(c.over==1)g.w++}c.pts.forEach(function(x){g.p++;if(x.wt==0)g.pw++})});
- var ks=Object.keys(G).sort();if(ks.length<2)return'<div class="small">推移を出すには、2つ以上の'+(flMode=="m"?"月":"年度")+"のデータが必要です。</div>";
+ var nd=0;ms.forEach(function(m){if(isNaN(new Date(mDate(m)).getTime()))nd++});var ks=Object.keys(G).sort();if(ks.length<2)return'<div class="small">推移を出すには、2つ以上の'+(flMode=="m"?"月":"年度")+"のデータが必要です。</div>";
  var lab=ks.map(function(k){if(flMode=="m")return(+k.slice(5))+"月";var gr=name?flGrade(name,+k):"";return k.slice(2)+"年度"+(gr?"\n"+gr:"")});
  var chartLab=lab.map(function(s){return s.split("\n")[0]});
  var h=flLine(chartLab,[{n:"勝率（試合）",c:"var(--a,#2e6b3a)",v:ks.map(function(k){return G[k].n?Math.round(G[k].w/G[k].n*100):null})},{n:"得点率（ポイント）",c:"var(--b,#c0392b)",v:ks.map(function(k){return G[k].p?Math.round(G[k].pw/G[k].p*100):null})}]);
- h+='<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:6px"><tr class="small"><td></td><td style="text-align:right">試合</td><td style="text-align:right">勝率</td><td style="text-align:right">得点率</td></tr>'+ks.map(function(k,i){var g=G[k];return'<tr><td style="text-align:left;padding:3px 2px;border-top:1px solid #8883">'+esc(lab[i].replace("\n"," "))+'</td><td style="text-align:right">'+g.n+'</td><td style="text-align:right">'+(g.n?Math.round(g.w/g.n*100)+"%":"-")+'</td><td style="text-align:right">'+(g.p?Math.round(g.pw/g.p*100)+"%":"-")+"</td></tr>"}).join("")+"</table>";
+ h+='<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:6px"><tr class="small"><td></td><td style="text-align:right">試合</td><td style="text-align:right">勝率</td><td style="text-align:right">得点率</td></tr>'+ks.map(function(k,i){var g=G[k];return'<tr><td style="text-align:left;padding:3px 2px;border-top:1px solid #8883">'+esc(lab[i].replace("\n"," "))+'</td><td style="text-align:right">'+g.n+'</td><td style="text-align:right">'+(g.n?Math.round(g.w/g.n*100)+"%":"-")+'</td><td style="text-align:right">'+(g.p?Math.round(g.pw/g.p*100)+"%":"-")+"</td></tr>"}).join("")+"</table>"+(nd?'<div class="small">日付のない試合 '+nd+"件は含まれていません。</div>":"");
  return h}
+function flAll(name){var l=[],s0=sc;anWith(anKind,function(){try{sc="all";l=LM()}finally{sc=s0}});if(name)l=l.filter(function(m){return m.a.indexOf(name)>=0});return l}
 function flSet(k,v){window[k]=v;render()}
 function flCard(){var name=(typeof spl!="undefined"&&spl&&spl!="*"&&!sm)?spl:"",ms=[];
  anWith(anKind,function(){ms=LM()});
@@ -2823,7 +2824,7 @@ function flCard(){var name=(typeof spl!="undefined"&&spl&&spl!="*"&&!sm)?spl:"",
  var sh=[r("s")[0]+r("r")[0],r("s")[1]+r("r")[1]],lo=r("l");
  h+=flTab("ラリーの長さ別の得点率",[flRow("サーブ（1球目）で決まった",r("s"),"自サーブ時 "+flP(r("sS"))+"%／相手サーブ時 "+flP(r("sR"))+"%"),flRow("レシーブ（2球目）で決まった",r("r")),flRow("短いラリー（2球目まで）",sh),flRow("長いラリー（3球目以降）",lo,"自サーブ時 "+flP(r("lS"))+"%／相手サーブ時 "+flP(r("lR"))+"%")]);
  h+='<div class="small" style="margin-top:4px">※ラリーの球数は記録していないため、「そのポイントを決めたショット」で分けています（サーブ＝1球目、レシーブ＝2球目、それ以外＝3球目以降）。</div>';
- h+='<h3>成長の推移</h3><div class="ch"><button class="'+(flMode=="m"?"on":"")+'" onclick="flSet(\'flMode\',\'m\')">月別</button><button class="'+(flMode=="y"?"on":"")+'" onclick="flSet(\'flMode\',\'y\')">年度・学年別</button></div>'+flTrend(ms,name)+"</div>";
+ h+='<h3>成長の推移 <span class="small">（全期間・結果だけの試合も含む）</span></h3><div class="ch"><button class="'+(flMode=="m"?"on":"")+'" onclick="flSet(\'flMode\',\'m\')">月別</button><button class="'+(flMode=="y"?"on":"")+'" onclick="flSet(\'flMode\',\'y\')">年度・学年別</button></div>'+flTrend(flAll(name),name)+"</div>";
  return h}
 var flVs0=vStat;vStat=function(){var h=flVs0.apply(this,arguments);if(typeof SHARE!="undefined"&&SHARE)return h;try{return h+flCard()}catch(e){return h}};
 
