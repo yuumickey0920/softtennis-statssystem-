@@ -2837,6 +2837,22 @@ function flSch(k){var l=db.ms.filter(function(m){return MN(m)&&GF(m)&&m.sb==k&&!
  var ys=Object.keys(Y).sort();h+='<div class="small">'+ys.map(function(y){return(y=="?"?"日付なし":y+"年度")+": "+Y[y].w+"勝"+Y[y].l+"敗"}).join(" ／ ")+"</div></div>";return h}
 var flSc0=vSch;vSch=function(){var h=flSc0.apply(this,arguments);if(typeof sch=="undefined"||!sch)return h;try{var t=document.createElement("div");t.innerHTML=h;var c=[].slice.call(t.querySelectorAll("div.card[data-n]")).filter(function(e){return e.getAttribute("data-n")==sch})[0];if(c)c.insertAdjacentHTML("beforeend",flSch(sch));return t.innerHTML}catch(e){return h}};
 
+/* ---- ラリー数（任意）: 1ポイントごとに「何球で決まったか」（サーブ＝1球目）を入力 ---- */
+function flRlBtns(d,fn){var f=fn=="sd"?B:EB;return'<div class="ch">'+[1,2,3,4,5,6,7,8,9,10,11].map(function(n){return f("rl",n,n==11?"11+":n,0,+d.rl===n)}).join("")+"</div>"}
+var flEn0=entry;entry=function(m){var h=flEn0.apply(this,arguments),a='<h3>② 選手</h3>',i=h.indexOf(a);if(i<0||!m.dr)return h;
+ return h.slice(0,i)+'<h3>ラリー数 <span class="small">(任意・何球で決まったか。サーブ＝1球目。得点/ミスを押す前に選ぶ)</span></h3>'+flRlBtns(m.dr,"sd")+h.slice(i)};
+var flPf0=peForm;peForm=function(){var h=flPf0.apply(this,arguments),a='<div class="small">落下点（任意）</div>',i=h.indexOf(a);if(i<0)return h;
+ return h.slice(0,i)+'<div class="small">ラリー数（任意）</div>'+flRlBtns(pe.d,"ee")+h.slice(i)};
+var flRec0=rec;rec=function(){var m=cm(),d=m&&m.dr,n=m?m.log.length:0,rl=d&&+d.rl;flRec0.apply(this,arguments);
+ if(d&&m.log.length>n){if(rl)m.log[m.log.length-1].rl=rl;delete d.rl;if(m.dr)delete m.dr.rl;if(rl){sv();render()}}};
+var flPes0=pes;pes=function(){var x=pe;flPes0.apply(this,arguments);if(x&&pe===null){var m=db.ms.find(function(q){return q.id==x.id});if(m&&m.log[x.i]){var r=+x.d.rl;if(r)m.log[x.i].rl=r;else delete m.log[x.i].rl;sv();render()}}};
+var flTx0=evTxt;evTxt=function(m,e){var t=flTx0.apply(this,arguments);return e&&e.rl?t+" 〔"+(e.rl>=11?"11球以上":e.rl+"球")+"〕":t};
+function flRn(ms){var B4=[["1〜2球",1,2],["3〜4球",3,4],["5〜8球",5,8],["9球以上",9,99]],o=B4.map(function(b){return[0,0]}),n=0;
+ ms.forEach(function(m){if(m.ro)return;calc(m).pts.forEach(function(x){if(!x.rl)return;n++;B4.forEach(function(b,i){if(x.rl>=b[1]&&x.rl<=b[2]){o[i][1]++;if(x.wt==0)o[i][0]++}})})});
+ return n?flTab("入力したラリー数別の得点率（"+n+"ポイント）",B4.map(function(b,i){return flRow(b[0],o[i])})):""}
+var flCard0=flCard;flCard=function(){var h=flCard0.apply(this,arguments);if(!h)return h;var name=(typeof spl!="undefined"&&spl&&spl!="*"&&!sm)?spl:"",ms=[];anWith(anKind,function(){ms=LM()});if(name)ms=ms.filter(function(m){return m.a.indexOf(name)>=0});
+ var x=flRn(ms);return x?h.replace('<div class="small" style="margin-top:4px">※ラリーの球数は',x+'<div class="small" style="margin-top:4px">※下の「サーブ／レシーブ／3球目以降」の分け方は、ラリー数を入れていないポイントも含めた目安です。<br>※ラリーの球数は'):h};
+
 boot();
 function cloudDB(){
  var subs={ms:[],ev:[],cfg:[]},rev="0",busy=false,timer=null,failed=false;
