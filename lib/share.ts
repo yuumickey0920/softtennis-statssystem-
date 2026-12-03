@@ -8,12 +8,18 @@ function okName(n: unknown): boolean {
   return !!s && !/未入力/.test(s)
 }
 
+/** その側が自チームか。自チームの試合(mine!==false)のA側は、学校名が前の学校(中学校など)でも自チーム扱い */
+function isOwn(team: string, m: any, t: number): boolean {
+  if (!t && m.mine !== false) return true
+  const school = t ? m.sb : m.sa || team
+  return nn(school) === nn(team)
+}
+
 /** その試合の、チームの側（自チーム側）の選手名 */
 export function ownSideNames(team: string, m: any): string[] {
   const out: string[] = []
   ;[0, 1].forEach((t) => {
-    const school = t ? m.sb : m.sa || team
-    if (nn(school) !== nn(team)) return
+    if (!isOwn(team, m, t)) return
     ;((t ? m.b : m.a) || []).forEach((n: unknown) => {
       if (okName(n)) out.push(nn(n))
     })
@@ -27,8 +33,7 @@ export function rawNames(team: string, ms: any[], name: string): string[] {
   ms.forEach((m) => {
     if (!m || m.cp) return
     ;[0, 1].forEach((t) => {
-      const school = t ? m.sb : m.sa || team
-      if (nn(school) !== nn(team)) return
+      if (!isOwn(team, m, t)) return
       ;((t ? m.b : m.a) || []).forEach((n: unknown) => {
         if (okName(n) && nn(n) === nn(name)) out.add(String(n).trim())
       })
