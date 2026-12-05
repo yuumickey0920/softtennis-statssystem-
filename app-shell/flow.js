@@ -84,3 +84,37 @@ function flRn(ms){var B4=[["1〜2球",1,2],["3〜4球",3,4],["5〜8球",5,8],["9
  return n?flTab("入力したラリー数別の得点率（"+n+"ポイント）",B4.map(function(b,i){return flRow(b[0],o[i])})):""}
 var flCard0=flCard;flCard=function(){var h=flCard0.apply(this,arguments);if(!h)return h;var name=(typeof spl!="undefined"&&spl&&spl!="*"&&!sm)?spl:"",ms=[];anWith(anKind,function(){ms=LM()});if(name)ms=ms.filter(function(m){return m.a.indexOf(name)>=0});
  var x=flRn(ms);return x?h.replace('<div class="small" style="margin-top:4px">※ラリーの球数は',x+'<div class="small" style="margin-top:4px">※下の「サーブ／レシーブ／3球目以降」の分け方は、ラリー数を入れていないポイントも含めた目安です。<br>※ラリーの球数は'):h};
+
+/* ---- 試合の途中・終了後に出す「試合サマリー」（統計・ポイント推移・得点差・スコア履歴） ---- */
+function mvPc(a,b){return a+"/"+b+(b?" ("+Math.round(a/b*100)+"%)":"")}
+function mvSvg(n,ser,lo,hi,dots){var W=320,H=170,L=30,R=10,T=10,B=24,X=function(i){return L+(W-L-R)*(n<2?0:i/(n-1))},Y=function(v){return T+(H-T-B)*(1-(v-lo)/(hi-lo))},h='<svg viewBox="0 0 '+W+" "+H+'" style="width:100%;height:auto;display:block">',st=Math.max(1,Math.ceil((hi-lo)/4));
+ for(var v=lo;v<=hi;v+=st)h+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#8884"/><text x="3" y="'+(Y(v)+4)+'" font-size="10" fill="#888">'+v+"</text>";
+ var s2=Math.max(1,Math.ceil(n/8));for(var i=0;i<n;i++)if((i+1)%s2==0||i==n-1)h+='<text x="'+X(i)+'" y="'+(H-8)+'" font-size="9" fill="#888" text-anchor="middle">P'+(i+1)+"</text>";
+ ser.forEach(function(s){h+='<polyline fill="none" stroke="'+s.c+'" stroke-width="'+(dots?1.5:2.2)+'" points="'+s.v.map(function(v,i){return X(i).toFixed(1)+","+Y(v).toFixed(1)}).join(" ")+'"/>';
+  s.v.forEach(function(v,i){h+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="'+(dots?3:2.5)+'" fill="'+(dots?s.dc[i]:"#fff")+'" stroke="'+(dots?s.dc[i]:s.c)+'" stroke-width="1.5"/>'})});
+ return h+"</svg>"}
+function mvCard(m,open){if(m.ro)return"";var c=calc(m),P=c.pts;if(!P.length)return"";var A=m.a.filter(Boolean).join("・")||"A",Bn=m.b.filter(Boolean).join("・")||"B",
+ sv=[[0,0],[0,0]],rc=[[0,0],[0,0]],kp=[[0,0],[0,0]],pl={},cA=0,cB=0,cum=[[],[]],df=[],dc=[];
+ P.forEach(function(x){var w=x.wt;sv[x.st][1]++;if(w==x.st)sv[x.st][0]++;var r=1-x.st;rc[r][1]++;if(w==r)rc[r][0]++;
+  var o=pl[x.sp]=pl[x.sp]||[0,0];o[1]++;if(w==x.st)o[0]++;
+  if(w==0)cA++;else cB++;cum[0].push(cA);cum[1].push(cB);df.push(cA-cB);dc.push(w==0?"#1f5f7a":"#d9605a")});
+ c.gl.forEach(function(g){var f=P[g.a];if(!f)return;var t=f.st,k=kp[t==0?0:1];k[1]++;if(g.w==t)k[0]++});
+ var K=[[0,0],[0,0]];c.gl.forEach(function(g){var f=P[g.a];if(!f)return;K[f.st][1]++;if(g.w==f.st)K[f.st][0]++});
+ var row=function(l,a,b){return'<tr><td style="text-align:left;padding:6px 2px;border-top:1px solid #8883"><b>'+mvPc(a[0],a[1])+'</b></td><td class="small" style="text-align:center">'+l+'</td><td style="text-align:right"><b>'+mvPc(b[0],b[1])+"</b></td></tr>"};
+ var h='<details'+(open?" open":"")+' class="card" style="margin-top:8px"><summary style="font-weight:700;cursor:pointer">📊 試合サマリー（統計・推移・スコア履歴）</summary>';
+ h+='<h3>統計データ</h3><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><td style="text-align:left;color:var(--a)"><b>'+esc(A)+'</b></td><td></td><td style="text-align:right;color:var(--b)"><b>'+esc(Bn)+"</b></td></tr>"+row("サーブポイント獲得率",sv[0],sv[1])+row("レシーブポイント獲得率",rc[0],rc[1])+row("キープゲーム獲得率",K[0],K[1])+row("ブレイクゲーム獲得率",[K[1][1]-K[1][0],K[1][1]],[K[0][1]-K[0][0],K[0][1]])+"</table>";
+ h+='<h3>選手別スタッツ（サーブポイント獲得率）</h3><table style="width:100%;border-collapse:collapse;font-size:14px">'+[0,1,2,3].map(function(i){var n=(i<2?m.a:m.b)[i%2];if(!n)return"";var o=pl[i]||[0,0];return'<tr><td style="text-align:left;padding:4px 2px;border-top:1px solid #8883;color:var(--'+(i<2?"a":"b")+')">'+esc(n)+'</td><td style="text-align:right">'+mvPc(o[0],o[1])+"</td></tr>"}).join("")+"</table>";
+ var mx=Math.max(cA,cB,1);mx=Math.ceil(mx/4)*4;
+ h+="<h3>合計ポイント推移</h3>"+mvSvg(P.length,[{c:"#1f5f7a",v:cum[0]},{c:"#d9605a",v:cum[1]}],0,mx)+'<div class="small" style="display:flex;gap:14px"><span style="color:#1f5f7a">● '+esc(A)+'</span><span style="color:#d9605a">● '+esc(Bn)+"</span></div>";
+ var d=Math.max(2,Math.max.apply(null,df.map(Math.abs)));d=Math.ceil(d/2)*2;
+ h+="<h3>合計得点差の遷移</h3>"+mvSvg(P.length,[{c:"#8886",v:df,dc:dc}],-d,d,true)+'<div class="small">上＝'+esc(A)+"がリード／下＝"+esc(Bn)+"がリード（青＝"+esc(A)+"が得点、赤＝"+esc(Bn)+"が得点）。全"+P.length+"ポイント</div>";
+ h+="<h3>スコア履歴</h3>";
+ var gi=0,ends={};c.gl.forEach(function(g){ends[g.b]=1});
+ var gs={};P.forEach(function(x,i){(gs[x.gi]=gs[x.gi]||[]).push(i)});
+ Object.keys(gs).map(Number).sort(function(a,b){return a-b}).forEach(function(g){var ix=gs[g],f=P[ix[0]],hd=f.bg[0]+"-"+f.bg[1],pa=0,pb=0;
+  h+='<div style="margin:8px 0;border-radius:10px;overflow:hidden;border:1px solid #8884"><div style="background:#3a3a42;color:#fff;padding:7px 10px;display:flex;justify-content:space-between"><b>第'+(g+1)+"ゲーム"+(f.fin?"（ファイナル）":"")+"</b><b>"+hd+'</b></div><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:center"><tr class="small"><td style="width:2.2em">#</td><td>'+esc(A)+"</td><td>"+esc(Bn)+'</td><td style="width:5em">サーバー</td></tr>';
+  ix.forEach(function(i,k){var x=P[i];if(x.wt==0)pa++;else pb++;var fin=!!ends[i],ca=fin&&x.wt==0?"G":pa,cb=fin&&x.wt==1?"G":pb;
+   h+='<tr style="border-top:1px solid #8883"><td>'+(k+1)+'</td><td style="padding:7px 2px;'+(x.wt==0?"background:#1f5f7a22;color:#1f5f7a;font-weight:700":"")+'">'+ca+'</td><td style="'+(x.wt==1?"background:#d9605a22;color:#d9605a;font-weight:700":"")+'">'+cb+'</td><td class="small">'+esc(x.nm[x.sp]||"")+"</td></tr>"});
+  h+="</table></div>"});
+ return h+"</details>"}
+var mvEn0=entry;entry=function(m){var h=mvEn0.apply(this,arguments);try{var o=calc(m).over;return h+mvCard(m,!!o)}catch(e){return h}};
