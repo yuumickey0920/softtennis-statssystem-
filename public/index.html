@@ -2862,17 +2862,20 @@ function mvSvg(n,ser,lo,hi,dots){var W=320,H=170,L=30,R=10,T=10,B=24,X=function(
  ser.forEach(function(s){h+='<polyline fill="none" stroke="'+s.c+'" stroke-width="'+(dots?1.5:2.2)+'" points="'+s.v.map(function(v,i){return X(i).toFixed(1)+","+Y(v).toFixed(1)}).join(" ")+'"/>';
   s.v.forEach(function(v,i){h+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="'+(dots?3:2.5)+'" fill="'+(dots?s.dc[i]:"#fff")+'" stroke="'+(dots?s.dc[i]:s.c)+'" stroke-width="1.5"/>'})});
  return h+"</svg>"}
+function mvFrSel(m,gi,ps){if(m.sg)return"";var ts={};ps.forEach(function(x){ts[1-x.st]=1});
+ return'<div class="small" style="padding:5px 8px;background:#8881">'+Object.keys(ts).map(function(t){t=+t;var cur=m.fr&&m.fr[gi]&&m.fr[gi][t]!=null?+m.fr[gi][t]:0,nm=t?m.b:m.a;
+  return"最初のレシーバー: "+[0,1].map(function(v){return'<button class="'+(cur==v?"on":"")+'" style="padding:3px 8px;margin:0 3px" onclick="mvFr(\''+m.id+"',"+gi+","+t+","+v+')">'+esc(nm[v]||"")+"</button>"}).join("")}).join(" ")+"</div>"}
 function mvCard(m,open){if(m.ro)return"";var c=calc(m),P=c.pts;if(!P.length)return"";var A=m.a.filter(Boolean).join("・")||"A",Bn=m.b.filter(Boolean).join("・")||"B",
  sv=[[0,0],[0,0]],rc=[[0,0],[0,0]],kp=[[0,0],[0,0]],pl={},cA=0,cB=0,cum=[[],[]],df=[],dc=[],rp={},rcnt={};
- P.forEach(function(x){var w=x.wt,rt=1-x.st,ck=x.gi+"|"+rt,q=rcnt[ck]||0;rcnt[ck]=q+1;x.rv=m.sg?rt*2:rt*2+(q%2);var ro=rp[x.rv]=rp[x.rv]||[0,0];ro[1]++;if(w==rt)ro[0]++;sv[x.st][1]++;if(w==x.st)sv[x.st][0]++;var r=1-x.st;rc[r][1]++;if(w==r)rc[r][0]++;
+ P.forEach(function(x){var w=x.wt,rt=1-x.st,ck=x.gi+"|"+rt,q=rcnt[ck]||0;rcnt[ck]=q+1;var r0=m.fr&&m.fr[x.gi]&&m.fr[x.gi][rt]!=null?+m.fr[x.gi][rt]:0;x.rv=m.sg?rt*2:rt*2+((r0+q)%2);var ro=rp[x.rv]=rp[x.rv]||[0,0];ro[1]++;if(w==rt)ro[0]++;sv[x.st][1]++;if(w==x.st)sv[x.st][0]++;var r=1-x.st;rc[r][1]++;if(w==r)rc[r][0]++;
   var o=pl[x.sp]=pl[x.sp]||[0,0];o[1]++;if(w==x.st)o[0]++;
   if(w==0)cA++;else cB++;cum[0].push(cA);cum[1].push(cB);df.push(cA-cB);dc.push(w==0?"#1f5f7a":"#d9605a")});
  c.gl.forEach(function(g){var f=P[g.a];if(!f)return;var t=f.st,k=kp[t==0?0:1];k[1]++;if(g.w==t)k[0]++});
  var K=[[0,0],[0,0]];c.gl.forEach(function(g){var f=P[g.a];if(!f)return;K[f.st][1]++;if(g.w==f.st)K[f.st][0]++});
  var row=function(l,a,b){return'<tr><td style="text-align:left;padding:6px 2px;border-top:1px solid #8883"><b>'+mvPc(a[0],a[1])+'</b></td><td class="small" style="text-align:center">'+l+'</td><td style="text-align:right"><b>'+mvPc(b[0],b[1])+"</b></td></tr>"};
- var h='<details'+(open?" open":"")+' class="card" style="margin-top:8px"><summary style="font-weight:700;cursor:pointer">📊 試合サマリー（統計・推移・スコア履歴）</summary>';
+ var h='<details'+((mvOpen==null?open:mvOpen)?" open":"")+' ontoggle="mvOpen=this.open" class="card" style="margin-top:8px"><summary style="font-weight:700;cursor:pointer">📊 試合サマリー（統計・推移・スコア履歴）</summary>';
  h+='<h3>統計データ</h3><table style="width:100%;border-collapse:collapse;font-size:14px"><tr><td style="text-align:left;color:var(--a)"><b>'+esc(A)+'</b></td><td></td><td style="text-align:right;color:var(--b)"><b>'+esc(Bn)+"</b></td></tr>"+row("サーブポイント獲得率",sv[0],sv[1])+row("レシーブポイント獲得率",rc[0],rc[1])+row("キープゲーム獲得率",K[0],K[1])+row("ブレイクゲーム獲得率",[K[1][1]-K[1][0],K[1][1]],[K[0][1]-K[0][0],K[0][1]])+"</table>";
- h+='<h3>選手別スタッツ</h3><table style="width:100%;border-collapse:collapse;font-size:14px"><tr class="small"><td></td><td style="text-align:right">サーブポイント</td><td style="text-align:right">レシーブポイント</td></tr>'+[0,1,2,3].map(function(i){var n=(i<2?m.a:m.b)[i%2];if(!n)return"";var o=pl[i]||[0,0],r=rp[i]||[0,0];return'<tr><td style="text-align:left;padding:4px 2px;border-top:1px solid #8883;color:var(--'+(i<2?"a":"b")+')">'+esc(n)+'</td><td style="text-align:right">'+mvPc(o[0],o[1])+'</td><td style="text-align:right">'+mvPc(r[0],r[1])+"</td></tr>"}).join("")+'</table><div class="small">レシーバーは、レシーブ側が1本ごとに交代（ゲーム最初は後衛の選手）として計算しています。</div>';
+ h+='<h3>選手別スタッツ</h3><table style="width:100%;border-collapse:collapse;font-size:14px"><tr class="small"><td></td><td style="text-align:right">サーブポイント</td><td style="text-align:right">レシーブポイント</td></tr>'+[0,1,2,3].map(function(i){var n=(i<2?m.a:m.b)[i%2];if(!n)return"";var o=pl[i]||[0,0],r=rp[i]||[0,0];return'<tr><td style="text-align:left;padding:4px 2px;border-top:1px solid #8883;color:var(--'+(i<2?"a":"b")+')">'+esc(n)+'</td><td style="text-align:right">'+mvPc(o[0],o[1])+'</td><td style="text-align:right">'+mvPc(r[0],r[1])+"</td></tr>"}).join("")+'</table><div class="small">レシーバーは、レシーブ側が1本ごとに交代（ゲーム最初は、各ゲームの上のボタンで選んだ選手（選ばなければ後衛）として計算しています。</div>';
  var mx=Math.max(cA,cB,1);mx=Math.ceil(mx/4)*4;
  h+="<h3>合計ポイント推移</h3>"+mvSvg(P.length,[{c:"#1f5f7a",v:cum[0]},{c:"#d9605a",v:cum[1]}],0,mx)+'<div class="small" style="display:flex;gap:14px"><span style="color:#1f5f7a">● '+esc(A)+'</span><span style="color:#d9605a">● '+esc(Bn)+"</span></div>";
  var d=Math.max(2,Math.max.apply(null,df.map(Math.abs)));d=Math.ceil(d/2)*2;
@@ -2881,11 +2884,13 @@ function mvCard(m,open){if(m.ro)return"";var c=calc(m),P=c.pts;if(!P.length)retu
  var gi=0,ends={};c.gl.forEach(function(g){ends[g.b]=1});
  var gs={};P.forEach(function(x,i){(gs[x.gi]=gs[x.gi]||[]).push(i)});
  Object.keys(gs).map(Number).sort(function(a,b){return a-b}).forEach(function(g){var ix=gs[g],f=P[ix[0]],hd=f.bg[0]+"-"+f.bg[1],pa=0,pb=0;
-  h+='<div style="margin:8px 0;border-radius:10px;overflow:hidden;border:1px solid #8884"><div style="background:#3a3a42;color:#fff;padding:7px 10px;display:flex;justify-content:space-between"><b>第'+(g+1)+"ゲーム"+(f.fin?"（ファイナル）":"")+"</b><b>"+hd+'</b></div><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:center"><tr class="small"><td style="width:2.2em">#</td><td>'+esc(A)+"</td><td>"+esc(Bn)+'</td><td style="width:5.5em">サーバー<br>レシーバー</td></tr>';
+  h+='<div style="margin:8px 0;border-radius:10px;overflow:hidden;border:1px solid #8884"><div style="background:#3a3a42;color:#fff;padding:7px 10px;display:flex;justify-content:space-between"><b>第'+(g+1)+"ゲーム"+(f.fin?"（ファイナル）":"")+"</b><b>"+hd+'</b></div>'+mvFrSel(m,g,ix.map(function(i){return P[i]}))+'<table style="width:100%;border-collapse:collapse;font-size:13px;text-align:center"><tr class="small"><td style="width:2.2em">#</td><td>'+esc(A)+"</td><td>"+esc(Bn)+'</td><td style="width:5.5em">サーバー<br>レシーバー</td></tr>';
   ix.forEach(function(i,k){var x=P[i];if(x.wt==0)pa++;else pb++;var fin=!!ends[i],ca=fin&&x.wt==0?"G":pa,cb=fin&&x.wt==1?"G":pb;
    h+='<tr style="border-top:1px solid #8883"><td>'+(k+1)+'</td><td style="padding:7px 2px;'+(x.wt==0?"background:#1f5f7a22;color:#1f5f7a;font-weight:700":"")+'">'+ca+'</td><td style="'+(x.wt==1?"background:#d9605a22;color:#d9605a;font-weight:700":"")+'">'+cb+'</td><td class="small">'+esc(x.nm[x.sp]||"")+"<br>"+esc(x.nm[x.rv]||"")+"</td></tr>"});
   h+="</table></div>"});
  return h+"</details>"}
+var mvOpen=null;
+function mvFr(id,gi,t,v){var m=db.ms.find(function(x){return x.id==id});if(!m)return;m.fr=m.fr||{};m.fr[gi]=m.fr[gi]||{};m.fr[gi][t]=v;sv();render()}
 var mvEn0=entry;entry=function(m){var h=mvEn0.apply(this,arguments);try{var o=calc(m).over;return h+mvCard(m,!!o)}catch(e){return h}};
 
 boot();
