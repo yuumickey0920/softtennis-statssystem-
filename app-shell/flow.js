@@ -123,3 +123,33 @@ function mvCard(m,open){if(m.ro)return"";var c=calc(m),P=c.pts;if(!P.length)retu
 var mvOpen=null;
 function mvFr(id,gi,t,v){var m=db.ms.find(function(x){return x.id==id});if(!m)return;m.fr=m.fr||{};m.fr[gi]=m.fr[gi]||{};m.fr[gi][t]=v;sv();render()}
 var mvEn0=entry;entry=function(m){var h=mvEn0.apply(this,arguments);try{var o=calc(m).over;return h+mvCard(m,!!o)}catch(e){return h}};
+
+/* ---- 大会モードのライブボード（試合一覧・ドロー・お気に入り） ---- */
+var mlF="all",mlC="",mlSel=null;
+var mlMem=null;
+function mlFav(){if(mlMem)return mlMem;try{return JSON.parse(localStorage.getItem("stFav")||"{}")}catch(e){return{}}}
+function mlTog(k,v){var f=mlFav();f[k]=f[k]||[];var i=f[k].indexOf(v);if(i>=0)f[k].splice(i,1);else f[k].push(v);mlMem=f;try{localStorage.setItem("stFav",JSON.stringify(f))}catch(e){}render()}
+function mlSet(k,v){window[k]=v;render()}
+function mlOpen(id){mlSel=mlSel==id?null:id;render()}
+function mlGo(id){mid=id;nc=null;tb=0;render()}
+function mlSt(m){if(m.ro||m.rt!=null)return 2;var c=calc(m);return c.over?2:(m.log.length?1:0)}
+function mlW(m){if(m.ro)return m.ro[0]>m.ro[1]?1:m.ro[1]>m.ro[0]?2:0;return calc(m).over||0}
+function mlSc(m){var c=calc(m);return m.ro?m.ro[0]+"-"+m.ro[1]:GS(m,c,0)+"-"+GS(m,c,1)}
+function mlList(e){return db.ms.filter(function(m){return m.ev==e.id}).sort(function(a,b){return rcCmp(a,b)||(+a.c||0)-(+b.c||0)||a.d-b.d})}
+function mlNm(m,i){return(i?m.b:m.a).filter(Boolean).join("・")||(i?"相手":"自")}
+function mlCard(m,sm){var st=mlSt(m),w=mlW(m),f=mlFav(),fm=(f.m||[]).indexOf(m.id)>=0,ft=(f.t||[]).indexOf(m.sb)>=0,lab=["未開始","<b style=\"color:#d9605a\">● 試合中</b>","終了"][st];
+ var row=function(i){var win=w==i+1,sc=m.ro?m.ro[i]:calc(m).g[i];return'<div style="display:flex;justify-content:space-between;padding:3px 0;'+(win?"font-weight:700;":(w?"opacity:.6;":""))+'"><span style="color:var(--'+(i?"b":"a")+')">'+esc(mlNm(m,i))+(i?' <span class="small">'+esc(m.sb||"")+"</span>":"")+"</span><span>"+(st?sc:"-")+"</span></div>"};
+ var h='<div class="card" style="margin:6px 0;'+(st==1?"border-color:#d9605a":"")+'"><div style="display:flex;justify-content:space-between;align-items:center" class="small"><span onclick="mlOpen(\''+m.id+'\')" style="flex:1;cursor:pointer">'+esc(RL(m)||"")+(m.c?" ／ コート"+esc(m.c):"")+" ／ "+lab+'</span><span style="white-space:nowrap"><span onclick="mlTog(\'t\',\''+esc(m.sb||"").replace(/'/g,"\\'")+'\')" title="このチームをお気に入り" style="padding:4px;cursor:pointer;'+(ft?"":"opacity:.35")+'">🏫</span><span onclick="mlTog(\'m\',\''+m.id+'\')" style="padding:4px 6px;font-size:18px;cursor:pointer;color:#e0a020">'+(fm?"★":"☆")+'</span></span></div><div onclick="mlOpen(\''+m.id+'\')" style="cursor:pointer">'+row(0)+row(1)+"</div>";
+ if(sm){h+='<div class="row" style="margin:6px 0"><button class="on" onclick="mlGo(\''+m.id+'\')">'+(st==2?"試合を開く":"入力画面を開く")+"</button></div>"+(m.ro?"":mvCard(m,true))}
+ return h+"</div>"}
+function vMl(){var e=EVC();if(!e)return"";var all=mlList(e),f=mlFav(),n=[0,0,0];all.forEach(function(m){n[mlSt(m)]++});
+ var cs={};all.forEach(function(m){if(m.c)cs[m.c]=1});var cl=Object.keys(cs).sort(function(a,b){return a-b});
+ var l=all.filter(function(m){var s=mlSt(m);if(mlF=="live"&&s!=1)return false;if(mlF=="done"&&s!=2)return false;if(mlF=="wait"&&s!=0)return false;if(mlF=="fav"&&!((f.m||[]).indexOf(m.id)>=0||(f.t||[]).indexOf(m.sb)>=0))return false;if(mlC&&String(m.c)!=mlC)return false;return true});
+ var ch=function(k,v,t){return'<button class="'+(mlF==v?"on":"")+'" onclick="mlSet(\'mlF\',\''+v+'\')">'+t+"</button>"};
+ var h='<div class="card"><b>📋 試合一覧</b> <span class="small">全'+all.length+"試合（試合中 "+n[1]+"／終了 "+n[2]+"／未開始 "+n[0]+')</span><div class="ch" style="margin-top:6px">'+ch(0,"all","すべて")+ch(0,"live","試合中")+ch(0,"done","終了")+ch(0,"wait","未開始")+ch(0,"fav","★お気に入り")+"</div>"+(cl.length>1?'<div class="ch"><button class="'+(mlC?"":"on")+'" onclick="mlSet(\'mlC\',\'\')">全コート</button>'+cl.map(function(c){return'<button class="'+(mlC==c?"on":"")+'" onclick="mlSet(\'mlC\',\''+c+'\')">コート'+c+"</button>"}).join("")+"</div>":"")+'<div class="small">☆で試合、🏫で相手チームをお気に入り（この端末だけに保存）。カードをタップすると詳細が開きます。</div></div>';
+ return h+(l.length?l.map(function(m){return mlCard(m,mlSel==m.id)}).join(""):'<div class="card small">該当する試合がありません。</div>')}
+function vDr(){var e=EVC();if(!e)return"";var all=mlList(e),g={},ks=[];all.forEach(function(m){var k=RL(m)||"試合";if(!g[k]){g[k]=[];ks.push(k)}g[k].push(m)});
+ if(!all.length)return'<div class="card small">試合を記録すると、ここに回戦ごとのドローが並びます。</div>';
+ return'<div class="card"><b>🌳 ドロー</b> <span class="small">回戦ごと・左から順に（横にスクロール）</span></div><div style="display:flex;gap:10px;overflow-x:auto;padding-bottom:10px;align-items:flex-start">'+ks.map(function(k){return'<div style="min-width:210px;flex:0 0 210px"><div style="background:#3a3a42;color:#fff;border-radius:8px;padding:6px 10px;font-weight:700;margin-bottom:6px">'+esc(k)+" <span style=\"font-weight:400;opacity:.8\">"+g[k].length+"試合</span></div>"+g[k].map(function(m){var st=mlSt(m),w=mlW(m),r=function(i){var sc=m.ro?m.ro[i]:calc(m).g[i];return'<div style="display:flex;justify-content:space-between;gap:6px;font-size:13px;padding:2px 0;'+(w==i+1?"font-weight:700;color:var(--"+(i?"b":"a")+")":(w?"opacity:.55":""))+'"><span>'+esc(mlNm(m,i))+(i?'<span class="small"> '+esc(m.sb||"")+"</span>":"")+"</span><b>"+(st?sc:"")+"</b></div>"};return'<div class="card" style="margin:0 0 6px;padding:8px;'+(st==1?"border-color:#d9605a":"")+'" onclick="mlGo(\''+m.id+'\')">'+(m.c?'<div class="small">コート'+esc(m.c)+(st==1?' <b style="color:#d9605a">● 試合中</b>':"")+"</div>":(st==1?'<div class="small"><b style="color:#d9605a">● 試合中</b></div>':""))+r(0)+r(1)+"</div>"}).join("")+"</div>"}).join("")+"</div>"}
+var mlTB0=TABL;TABL=function(e){var l=mlTB0.apply(this,arguments);if(e&&e.tm){var i=0;l.forEach(function(t,q){if(t[2]=="lg"||t[2]=="pg")i=Math.max(i,q+1)});l.splice(i,0,["📋 試合一覧",vMl,"ml"],["🌳 ドロー",vDr,"dr"])}return l};
+var mlGb0=gbar;gbar=function(){var k=TBK();return(k=="ml"||k=="dr")?"":mlGb0.apply(this,arguments)};
