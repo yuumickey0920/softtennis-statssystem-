@@ -2992,7 +2992,7 @@ function trSvg(L,C){var P=C.P,R=C.R,SH=22,NW=150,CW=46,TOP=18,H=TOP+P/2*SH+10,X0
   var xe=R==1?xm:J(0);
   h+=Ln(fx(hh,0),y,fx(hh,xe),y,adv);
   if(v===-1)h+=T(fx(hh,4),y-3,"BYE",{c:GR,a:hh?"end":"start",f:9});
-  else h+=T(fx(hh,4),y-3,(seedOf[v]?"◆":"")+C.nm(v).slice(0,17),{a:hh?"end":"start",b:adv,c:adv?RED:null,f:10})}
+  else h+=T(fx(hh,4),y-3,(seedOf[v]?"◆":"")+(v+1)+" "+C.nm(v).slice(0,16),{a:hh?"end":"start",b:adv,c:adv?RED:null,f:10})}
  // joints
  for(r=0;r<R;r++){for(k=0;k<C.lv[r].length;k++){var o=C.lv[r][k],hh=r==R-1?0:(k<C.lv[r].length/2?0:1),jx=r==R-1?xm:J(r),ya,yb;
    var prev=r==0?y0:yl[r-1];ya=prev[2*k];yb=prev[2*k+1];var ym=yl[r][k],ex=r==R-1?xm:J(r);
@@ -3015,12 +3015,62 @@ function trSvg(L,C){var P=C.P,R=C.R,SH=22,NW=150,CW=46,TOP=18,H=TOP+P/2*SH+10,X0
    if(o.no||o.auto!==1){var sel=trS&&trS.r==r&&trS.k==k;if(o.no)h+='<circle cx="'+rx(jx).toFixed(1)+'" cy="'+ym.toFixed(1)+'" r="8" fill="'+(sel?"#f2c14e":"#fff")+'" stroke="'+(o.w!=null?RED:GR)+'" stroke-width="1.4" onclick="trSel('+r+","+k+')" style="cursor:pointer"/>'+T(rx(jx),ym+3.2,String(o.no),{a:"middle",f:8.5,c:"#333"})}
   }}
  return'<div style="overflow:auto;background:var(--card,#fff);border-radius:12px;border:1px solid #8884"><svg viewBox="0 0 '+TW+" "+H+'" width="'+TW+'" height="'+H+'" style="display:block;min-width:'+TW+'px">'+h+"</svg></div>"}
+
+var trShI=0;
+function trSheetEnds(L,C){var N=Math.max(1,Math.min(8,(L.sh&&L.sh.length+1)||1));if(N<2)return[];var e=[],i;for(i=0;i<N-1;i++){var v=L.sh&&L.sh[i];if(!(v>=1))v=Math.round(L.n*(i+1)/N);e.push(Math.max(1,Math.min(L.n-1,v)))}
+ for(i=1;i<e.length;i++)if(e[i]<=e[i-1])e[i]=Math.min(L.n-1,e[i-1]+1);return e}
+function trSetSheets(n){var L=trL();if(!L)return;n=Math.max(1,Math.min(8,Math.round(+n)||1));if(n<2){delete L.sh}else{var e=[],i;for(i=1;i<n;i++)e.push(Math.round(L.n*i/n));L.sh=e}trShI=0;trS=null;sv();render()}
+function trSetEnd(i,v){var L=trL();if(!L||!L.sh)return;L.sh[i]=Math.round(+v)||1;trShI=Math.min(trShI,L.sh.length);trS=null;sv();render()}
+function trSheetList(L,C){var ends=trSheetEnds(L,C);if(!ends.length)return[];var P=C.P,sl=C.S.sl,out=[],start=0,k;
+ for(k=0;k<=ends.length;k++){var end;if(k==ends.length)end=P-1;else{end=sl.indexOf(ends[k]-1);if(end<0)end=start}while(end+1<P&&sl[end+1]===-1&&k<ends.length)end++;if(end<start)end=start;
+  var n1=-1,n2=-1,i;for(i=start;i<=end;i++)if(sl[i]>=0){if(n1<0)n1=sl[i]+1;n2=sl[i]+1}
+  out.push({s:start,e:end,from:n1,to:n2});start=end+1}
+ return out}
+function trUnits(sh){var u=[],s=sh.s,t;while(s<=sh.e){t=0;while((s%Math.pow(2,t+1)==0)&&(s+Math.pow(2,t+1)-1<=sh.e))t++;u.push({t:t,s:s,sh:sh.i});s+=Math.pow(2,t)}return u}
+function trBlock(L,C,leaves,mset,ttl){var SH=22,NW=150,CW=46,TOP=18,J=function(r){return NW+(r+1)*CW},RED="#d9605a",GR="#9aa0a6",h="",kids=function(r,k){return r==0?[[-1,2*k],[-1,2*k+1]]:[[r-1,2*k],[r-1,2*k+1]]},key=function(r,k){return r+":"+k};
+ var isM={};mset.forEach(function(q){isM[key(q[0],q[1])]=1});var isL={};leaves.forEach(function(q){isL[key(q.r,q.k)]=q});
+ var pos={},idx=0,maxR=0;
+ var lay=function(r,kk){var ky=key(r,kk);if(isL[ky]&&!(isM[ky])){pos[ky]=TOP+idx++*SH+SH/2;return pos[ky]}
+  var c=kids(r,kk).map(function(q){return lay(q[0],q[1])});pos[ky]=(c[0]+c[1])/2;if(r>maxR)maxR=r;return pos[ky]};
+ var roots=[];leaves.forEach(function(q){var r=q.r,k=q.k;if(isM[key(r,k)])return;var par=key(r+1,k>>1);if(!isM[par])roots.push([r,k])});mset.forEach(function(q){var par=key(q[0]+1,q[1]>>1);if(!isM[par])roots.push([q[0],q[1]])});
+ // roots in span order
+ var span=function(r,k){return k*Math.pow(2,r+1)};roots.sort(function(a,b){return span(a[0],a[1])-span(b[0],b[1])});
+ // leaves that are children of drawn matches must be laid out in order: layout by roots in order
+ roots.forEach(function(q){lay(q[0],q[1])});
+ var T=function(x,y,t,o){return'<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" font-size="'+(o.f||10)+'" fill="'+(o.c||"currentColor")+'"'+(o.b?' font-weight="700"':"")+' text-anchor="'+(o.a||"start")+'">'+esc(t)+"</text>"},Ln=function(x1,y1,x2,y2,red){return'<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="'+(red?RED:GR)+'" stroke-width="'+(red?2.2:1.2)+'"/>'};
+ var W=J(maxR)+CW+70,H=TOP+idx*SH+10;
+ // leaves
+ Object.keys(isL).forEach(function(ky){if(isM[ky])return;var q=isL[ky],y=pos[ky];if(y==null)return;var par=key(q.r+1,q.k>>1),pm=isM[par],xe=pm?J(q.r+1):J(q.r<0?0:q.r)+CW,adv=false,lab="",bye=false;
+  if(q.r<0){var v=C.S.sl[q.k];if(v===-1){bye=true}else{lab=(v+1)+" "+C.nm(v).slice(0,16);if(C.S.seed[v])lab="◆"+lab}var m0=C.lv[0][q.k>>1];adv=m0.w!=null&&m0.w==(q.k&1)}
+  else{var o=C.lv[q.r][q.k];adv=o.w!=null;lab=o.w!=null?C.nm(o.w==0?o.a:o.b):(q.lab||"");lab=lab.slice(0,18)}
+  var xs=0;h+=Ln(xs,y,xe,y,adv);
+  if(bye)h+=T(4,y-3,"BYE",{c:GR,f:9});else if(q.r<0)h+=T(4,y-3,lab,{b:adv,c:adv?RED:null,f:10});else h+=T(4,y-3,(q.lab?q.lab+" ":"")+(adv?lab:""),{c:adv?RED:GR,b:adv,f:10})});
+ // matches
+ mset.forEach(function(q){var r=q[0],k=q[1],o=C.lv[r][k],y=pos[key(r,k)],ch=kids(r,k),ya=pos[key(ch[0][0],ch[0][1])],yb=pos[key(ch[1][0],ch[1][1])],jx=J(r),wa=o.w==0,wb=o.w==1;
+  h+=Ln(jx,ya,jx,y,wa)+Ln(jx,yb,jx,y,wb);
+  var par=key(r+1,k>>1),pm=isM[par],xe=pm?J(r+1):jx+CW;h+=Ln(jx,y,xe,y,o.w!=null);
+  if(!pm){h+=T(xe+4,y+3,"→",{c:GR,f:11})}
+  if(o.sa!=null)h+=T(jx-10,ya-3,String(o.sa),{a:"end",c:wa?RED:null,b:wa,f:10})+T(jx-10,yb-3,String(o.sb),{a:"end",c:wb?RED:null,b:wb,f:10});
+  if(o.no){var sel=trS&&trS.r==r&&trS.k==k;h+='<circle cx="'+jx+'" cy="'+y.toFixed(1)+'" r="8" fill="'+(sel?"#f2c14e":"#fff")+'" stroke="'+(o.w!=null?RED:GR)+'" stroke-width="1.4" onclick="trSel('+r+","+k+')" style="cursor:pointer"/>'+T(jx,y+3.2,String(o.no),{a:"middle",f:8.5,c:"#333"})}});
+ return'<div style="overflow:auto;background:var(--card,#fff);border-radius:12px;border:1px solid #8884"><div class="small" style="padding:6px 10px">'+esc(ttl)+'</div><svg viewBox="0 0 '+W+" "+H+'" width="'+W+'" height="'+H+'" style="display:block;min-width:'+W+'px">'+h+"</svg></div>"}
+function trSheetSvg(L,C){var sh=trSheetList(L,C),i;sh.forEach(function(s,i){s.i=i});var cur=Math.min(trShI,sh.length),P=C.P;
+ var allU=[];sh.forEach(function(s){trUnits(s).forEach(function(u){allU.push(u)})});
+ if(cur<sh.length){var s=sh[cur],leaves=[],ms=[],U=trUnits(s);
+  for(i=s.s;i<=s.e;i++)leaves.push({r:-1,k:i});
+  U.forEach(function(u){var t,a;for(t=1;t<=u.t;t++){var cnt=Math.pow(2,u.t-t),base=u.s/Math.pow(2,t);for(a=0;a<cnt;a++)ms.push([t-1,base+a])}});
+  return trBlock(L,C,leaves,ms,(cur+1)+"枚目："+(s.from>0?"エントリー"+s.from+"〜"+s.to+"番":"")+"（勝者は上位ブロックへ →）")}
+ // 上位ブロック
+ var leaves2=[],set={},ms2=[];allU.forEach(function(u){var r=u.t==0?-1:u.t-1,k=u.t==0?u.s:u.s/Math.pow(2,u.t);leaves2.push({r:r,k:k,lab:(u.sh+1)+"枚目の勝者"})});
+ var isLeaf={};leaves2.forEach(function(q){isLeaf[q.r+":"+q.k]=1});
+ leaves2.forEach(function(q){var r=q.r+1,k=q.k>>1;while(r<C.R){var ky=r+":"+k;if(!set[ky]){set[ky]=1;ms2.push([r,k])}r++;k>>=1}});
+ ms2=ms2.filter(function(q){return!isLeaf[q[0]+":"+q[1]]});
+ return trBlock(L,C,leaves2,ms2,"上位ブロック（各シートの勝者が戦う）")}
 function trNum(fn,n,mn,mx){return'<div class="row" style="align-items:center"><button style="flex:none;width:48px" onclick="'+fn+"("+Math.max(mn,n-1)+')">−</button><input type="number" inputmode="numeric" value="'+n+'" style="text-align:center;font-weight:700" onchange="'+fn+'(+this.value)"><button style="flex:none;width:48px" onclick="'+fn+"("+Math.min(mx,n+1)+')">＋</button></div>'}
 function trUI(){var e=EVC(),G=trG(e),L=trL(),h='<div class="card"><b>🌳 トーナメント表</b> <span class="small">出場数・シードを入れると組み合わせ表ができ、進行表やスタッツ入力の結果が赤いラインで反映されます。</span><div class="ch" style="margin-top:6px">'+G.ls.map(function(l,i){return'<button class="'+(i==G.i?"on":"")+'" onclick="trTab('+i+')">'+esc(l.nm)+"</button>"}).join("")+'<button onclick="trAdd()">＋ 追加</button></div></div>';
  if(!L)return h+'<div class="card small">「＋ 追加」から、男子ダブルス・女子ダブルス・団体戦などのトーナメント表を作れます。</div>';
  var C=trCalc(e,L),by=C.P-L.n;
- h+='<div class="card"><label>名前（例: 男子ダブルス）</label><input value="'+esc(L.nm)+'" onchange="trSet(\'nm\',this.value)"><div class="ch"><button class="'+(L.kind!="団体"?"on":"")+'" onclick="trSet(\'kind\',\'ペア\')">ペア</button><button class="'+(L.kind=="団体"?"on":"")+'" onclick="trSet(\'kind\',\'団体\')">団体（チーム）</button></div><h3>出場数（'+(L.kind=="団体"?"チーム数":"ペア数")+')</h3>'+trNum("trSet.bind(null,'n')",L.n,2,128)+'<div class="small">'+C.P+"枠・不戦勝（BYE）"+by+'</div><h3>角シードの数（四隅）</h3><div class="ch">'+[0,1,2,3,4].map(function(v){return'<button class="'+((L.c|0)==v?"on":"")+'" onclick="trSet(\'c\','+v+')">'+v+"</button>"}).join("")+'</div><h3>中シードの数（各ブロックの中央）</h3><div class="ch">'+[0,1,2,3,4].map(function(v){return'<button class="'+((L.m|0)==v?"on":"")+'" onclick="trSet(\'m\','+v+')">'+v+"</button>"}).join("")+'</div><div class="small">シードの相手が不戦勝（BYE）になります。BYEが余る場合は、ほかの枠にばらして入ります。</div><h3>出場者（1行に1つ・組み合わせ表の上から順、BYEは除く）</h3><textarea rows="6" style="width:100%" placeholder="例:\n川崎康平/黒坂卓矢 日本体育大学\n内本隆文/上松俊貴 NTT西日本" onchange="trEnt(this.value)">'+esc((L.ent||[]).join("\n"))+'</textarea><div class="small">行数に合わせて出場数が変わります。名前が進行表と同じなら、結果が自動で入ります。</div><div class="row" style="margin-top:6px"><button onclick="trDelL()">🗑 このトーナメントを削除</button></div></div>';
- h+=trSvg(L,C);
+ h+='<div class="card"><label>名前（例: 男子ダブルス）</label><input value="'+esc(L.nm)+'" onchange="trSet(\'nm\',this.value)"><div class="ch"><button class="'+(L.kind!="団体"?"on":"")+'" onclick="trSet(\'kind\',\'ペア\')">ペア</button><button class="'+(L.kind=="団体"?"on":"")+'" onclick="trSet(\'kind\',\'団体\')">団体（チーム）</button></div><h3>出場数（'+(L.kind=="団体"?"チーム数":"ペア数")+')</h3>'+trNum("trSet.bind(null,'n')",L.n,2,128)+'<div class="small">'+C.P+"枠・不戦勝（BYE）"+by+'</div><h3>角シードの数（四隅）</h3><div class="ch">'+[0,1,2,3,4].map(function(v){return'<button class="'+((L.c|0)==v?"on":"")+'" onclick="trSet(\'c\','+v+')">'+v+"</button>"}).join("")+'</div><h3>中シードの数（各ブロックの中央）</h3><div class="ch">'+[0,1,2,3,4].map(function(v){return'<button class="'+((L.m|0)==v?"on":"")+'" onclick="trSet(\'m\','+v+')">'+v+"</button>"}).join("")+'</div><div class="small">シードの相手が不戦勝（BYE）になります。BYEが余る場合は、ほかの枠にばらして入ります。</div><h3>トーナメント表の枚数</h3>'+trNum("trSetSheets",(L.sh?L.sh.length+1:1),1,8)+(L.sh?'<div class="small">各シートの最後のエントリー番号（最後のシートは最後まで）</div>'+L.sh.map(function(v,i){return'<div class="row" style="align-items:center;margin:3px 0"><span style="min-width:6em">'+(i+1)+'枚目は</span><input type="number" inputmode="numeric" value="'+v+'" style="width:5em;text-align:center" onchange="trSetEnd('+i+',this.value)"><span>番まで</span></div>'}).join(""):"")+'<h3>出場者（1行に1つ・組み合わせ表の上から順、BYEは除く）</h3><textarea rows="6" style="width:100%" placeholder="例:\n川崎康平/黒坂卓矢 日本体育大学\n内本隆文/上松俊貴 NTT西日本" onchange="trEnt(this.value)">'+esc((L.ent||[]).join("\n"))+'</textarea><div class="small">行数に合わせて出場数が変わります。名前が進行表と同じなら、結果が自動で入ります。</div><div class="row" style="margin-top:6px"><button onclick="trDelL()">🗑 このトーナメントを削除</button></div></div>';
+ if(L.sh&&L.sh.length){var SHL=trSheetList(L,C);h+='<div class="ch" style="margin-top:8px">'+SHL.map(function(z,i){return'<button class="'+(trShI==i?"on":"")+'" onclick="trShI='+i+';trS=null;render()">'+(i+1)+"枚目"+(z.from>0?" ("+z.from+"〜"+z.to+")":"")+"</button>"}).join("")+'<button class="'+(trShI>=SHL.length?"on":"")+'" onclick="trShI='+SHL.length+';trS=null;render()">上位ブロック</button></div>'+trSheetSvg(L,C)}else h+=trSvg(L,C);
  if(C.champ!=null)h+='<div class="card" style="margin-top:8px"><b>🏆 優勝: '+esc(C.nm(C.champ))+"</b></div>";
  if(trS){var o=C.lv[trS.r]&&C.lv[trS.r][trS.k];if(o&&o.a>=0&&o.b>=0){var v=trS.v,nm=[0,1,2,3,4,5,6,7,8,9];
   h+='<div class="card" style="border:2px solid var(--ac);margin-top:8px"><b>第'+o.no+"試合</b>"+(o.src?' <span class="small">（'+esc(o.src)+"の結果）</span>":"")+'<h3 style="color:var(--a)">'+esc(C.nm(o.a))+"</h3><div class=\"ch\">"+nm.map(function(k){return lgBtn(v[0]===k,k,"trV(0,"+k+")")}).join("")+'</div><h3 style="color:var(--b)">'+esc(C.nm(o.b))+'</h3><div class="ch">'+nm.map(function(k){return lgBtn(v[1]===k,k,"trV(1,"+k+")")}).join("")+'</div><div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="blk" onclick="trPut()" style="'+(v[0]!=null&&v[1]!=null&&v[0]!=v[1]?"":"opacity:.4")+'">ゲーム数で決定</button><button onclick="trPut(0)">'+esc(C.nm(o.a))+'の勝ち</button><button onclick="trPut(1)">'+esc(C.nm(o.b))+'の勝ち</button><button onclick="trDel()">結果を消す</button><button onclick="trS=null;render()">閉じる</button></div></div>'}}
