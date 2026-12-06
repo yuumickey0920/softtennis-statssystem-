@@ -3293,6 +3293,29 @@ var cdPgR0=trPgRes;trPgRes=function(e,X,Y){var a=arguments;return cdEach(e,funct
 var cdPgS0=pgSyncMine;pgSyncMine=function(e){var a=arguments,ch=false;cdEach(e,function(){if(cdPgS0.apply(null,a))ch=true;return null});return ch};
 var cdPgD0=vPg;vPg=function(){var e=EVC(),h=cdPgD0.apply(this,arguments);if(!e)return h;var ds=e.pds,tabs='<div class="ch" style="margin:0 0 8px">'+(ds?ds.map(function(d,i){return'<button class="'+(i==(e.pdi|0)?"on":"")+'" onclick="cdDaySw('+i+')">'+esc(d.n)+"</button>"}).join(""):'<button class="on">1日目</button>')+'<button onclick="cdDayAdd()">＋ 日を追加</button></div>'+(ds?'<div class="row" style="align-items:center;margin-bottom:6px"><input value="'+esc(ds[e.pdi|0].n)+'" style="max-width:9em" onchange="cdDayNm(this.value)"><button onclick="cdDayDel()">この日を消す</button></div>':"");return tabs+h};
 
+/* ---- シードの置き方（角→中→さらに中…の順に、左右対称・向かい合わせ）とコート割り振り（番号の続きをまとめて1コートへ） ---- */
+function cdPrio(P){var out=[[0,0],[P-1,0]],s=P,blocks=[[0,P]],lv=1,j;
+ while(s>=8){var cs=[],next=[];blocks.forEach(function(b){var m=(b[0]+b[1])/2;cs.push(m);next.push([b[0],m],[m,b[1]])});
+  var k=cs.length,ord=[];for(j=0;j<k;j++)ord.push(j);ord.sort(function(a,b){return trRev(a,k)-trRev(b,k)});
+  ord.forEach(function(q){out.push([cs[q]-1,lv],[cs[q],lv])});blocks=next;s/=2;lv++}
+ return out}
+function cdSlots(R,sh){var nl=Math.max(0,sh.l[1]-sh.l[0]+1),nr=Math.max(0,sh.r[1]-sh.r[0]+1),P=trP2(Math.max(nl,nr,2)),T=2*P,sl=[],i,used={},Bh=[P-nl,P-nr],lab={},pos=[];for(i=0;i<T;i++)sl.push(0);
+ var put=function(p,l){var q=p^1,h=p<P?0:1;if(Bh[h]<=0||used[p]||used[q])return false;sl[q]=-1;used[p]=used[q]=1;Bh[h]--;lab[p]=l;pos.push(p);return true};
+ if(sh.sx&&sh.sx.length)sh.sx.forEach(function(q){q=q-1;if(q>=0&&q<T)put(q,"シード")});
+ [0,1].forEach(function(h){cdPrio(P).forEach(function(z){put(h*P+z[0],z[1]==0?"角":z[1]==1?"中":"シード")})});
+ [0,1].forEach(function(h){for(i=h*P;i<h*P+P&&Bh[h]>0;i++)if(!used[i]&&!used[i^1]){}; for(i=h*P;i<h*P+P&&Bh[h]>0;i++)if(sl[i]!==-1&&!used[i]){sl[i]=-1;used[i]=1;Bh[h]--}});
+ var ix=[sh.l[0]-1,sh.r[0]-1];for(i=0;i<T;i++){if(sl[i]===-1)continue;var h=i<P?0:1;sl[i]=ix[h]++}
+ var seed={};pos.forEach(function(p){if(sl[p]>=0)seed[sl[p]]=lab[p]});
+ return{sl:sl,seed:seed,P:T,pos:pos}}
+function cdAuto(){var e=EVC(),R=trR();if(!e||!R)return;var cs=cdCl(R),nc=cs.length,ms=cdAllMs(e,R),rounds={},mx=0;
+ ms.forEach(function(z){var rk=(z.si!=null&&R.sheets&&R.sheets.length>1&&z.si==R.sheets.length)?1000+z.r:z.r;(rounds[rk]=rounds[rk]||[]).push(z)});
+ R.cm={};var cur={},ord={},gmax=0;
+ Object.keys(rounds).map(Number).sort(function(a,b){return a-b}).forEach(function(rk){var list=rounds[rk],ch=Math.max(1,Math.ceil(list.length/nc)),dmax=gmax;
+  list.forEach(function(z,i){var ci=Math.min(nc-1,Math.floor(i/ch)),c=cs[ci],pre=z.key.split(":").length>1?z.key.split(":")[0]+":":"",fo=0;
+   if(rk>=1000)fo=dmax;else if(z.r>0){[2*z.k,2*z.k+1].forEach(function(q){var f=ord[pre+(z.r-1)+"-"+q];if(f)fo=Math.max(fo,f)})}
+   var o=Math.max(cur[c]||0,fo)+1;cur[c]=o;ord[z.key]=o;R.cm[z.key]={c:c,o:o};if(o>gmax)gmax=o})});
+ cdBuild(false);sv();render()}
+
 boot();
 function cloudDB(){
  var subs={ms:[],ev:[],cfg:[]},rev="0",busy=false,timer=null,failed=false;
