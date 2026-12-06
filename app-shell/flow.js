@@ -561,3 +561,20 @@ var cdUI4=trUI;trUI=function(){var h=cdUI4.apply(this,arguments),L=trL();if(!L)r
   var sn=L._sh?'<h3>シードのエントリー番号（この枚）</h3><div class="small">シードにするエントリー番号を入れます（例 1,36,10-12）。シードの次の2ペアが1回戦を戦い、その勝者とシードが当たります。空欄なら自動で左右対称に置きます。</div><input value="'+esc((L._sh.sn||[]).join(","))+'" placeholder="例: 1, 36" onchange="cdSn(this.value)">':'<h3>シード</h3><div class="small">エントリー番号でシードを指定するには、「左右の範囲を指定する」を押してください。</div>';
   h=h.slice(0,i)+sn+'<details><summary class="small">シードの位置を枠の番号で調整</summary>'+h.slice(i+a.length,j)+"</details>"+h.slice(j)}
  return h.replace('<h3>コートの割り振り</h3>',cdDyUI()+'<h3>コートの割り振り</h3>')};
+
+/* ---- 同じ名前（◯日目だけ違う）で同じ年度のイベントは、ドロー・リーグ表・進行表を共有する ---- */
+var cdGc={s:"",g:{}},cdNorm={};
+function cdFy(d){var m=String(d||"").match(/(\d{4})\D+(\d{1,2})/);if(!m)return"";var y=+m[1],mo=+m[2];return String(mo<4?y-1:y)}
+function cdDayNo(t){t=String(t||"");if(/初日/.test(t))return 1;if(/最終日/.test(t))return 99;var m=t.match(/\d+/);if(m)return+m[0];var k="一二三四五六七".indexOf(t.replace(/[^一二三四五六七]/g,"").charAt(0));return k>=0?k+1:0}
+function cdGroups(){if(typeof db==="undefined"||!db||!db.ev)return{};var s="",i;for(i=0;i<db.ev.length;i++){var x=db.ev[i];s+=x.id+"|"+x.name+"|"+x.date+";"}
+ if(cdGc.s!==s){cdGc.s=s;cdGc.g={};var by={};db.ev.forEach(function(x){var r=rsSplit(x.name);if(!r.day)return;var k=r.base+"@"+cdFy(x.date);(by[k]=by[k]||[]).push({e:x,d:cdDayNo(r.day)})});
+  Object.keys(by).forEach(function(k){if(by[k].length>1){by[k].sort(function(a,b){return a.d-b.d});by[k].forEach(function(z){cdGc.g[z.e.id]=by[k]})}})}
+ return cdGc.g}
+function cdHas(e){return!!((e.tn&&e.tn.ls&&e.tn.ls.length)||(e.lg&&e.lg.ls&&e.lg.ls.length)||(e.pds&&e.pds.length)||(e.pg&&e.pg.rows&&e.pg.rows.length))}
+function cdShare(e){var g=cdGroups()[e.id];if(!g)return;var P=null;g.forEach(function(z){if(!P&&!z.e.sh&&cdHas(z.e))P=z});if(!P||P.e===e)return;var p=P.e,my=null;g.forEach(function(z){if(z.e===e)my=z});
+ if(e.sh!==p.id){if(e.sh||cdHas(e))return;e.sh=p.id;sv()}
+ if(!cdNorm[p.id]){cdNorm[p.id]=1;if(p.pds&&p.pds.length)p.pds[Math.min(p.pdi|0,p.pds.length-1)].g=p.pg||p.pds[Math.min(p.pdi|0,p.pds.length-1)].g||null}
+ if(p.tn)e.tn=p.tn;if(p.lg)e.lg=p.lg;
+ if(p.pds&&p.pds.length){e.pds=p.pds;if(e.pdi==null||e.pdi>=p.pds.length||!e.pdx){e.pdi=Math.max(0,Math.min((my?my.d:1)-1,p.pds.length-1));e.pdx=1}e.pg=p.pds[e.pdi].g||undefined}
+ else if(p.pg)e.pg=p.pg}
+var cdE0=EVC;EVC=function(){var e=cdE0.apply(this,arguments);if(e){try{cdShare(e)}catch(x){}}return e};
