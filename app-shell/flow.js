@@ -405,7 +405,7 @@ function cdVirt(R,i){var V=Object.create(R),N=R.sheets.length;V._r=R;
  else{R.ures=R.ures||{};V.res=R.ures;V.up=1;V.c=0;V.m=0;V.sx=null;V.slv=null;V.sh=null;V.tp=null;var nm=[];
   R.sheets.forEach(function(z,j){var W=cdVirt(R,j),C=trCalc(EVC(),W);nm.push(C.champ!=null?(R.ent[C.champ]||R.kind+(C.champ+1)):(j+1)+"枚目の勝者")});V.ent=nm;V.af=[];V.n=N}
  return V}
-function cdSlots(R,sh){var nl=Math.max(0,sh.l[1]-sh.l[0]+1),nr=Math.max(0,sh.r[1]-sh.r[0]+1),P=trP2(Math.max(nl,nr,2)),T=2*P,sl=[],i,used={},Bh=[P-nl,P-nr];for(i=0;i<T;i++)sl.push(0);
+function cdSlotsA(R,sh){var nl=Math.max(0,sh.l[1]-sh.l[0]+1),nr=Math.max(0,sh.r[1]-sh.r[0]+1),P=trP2(Math.max(nl,nr,2)),T=2*P,sl=[],i,used={},Bh=[P-nl,P-nr];for(i=0;i<T;i++)sl.push(0);
  var cor=[0,T-1,P-1,P],mid=[T/4,3*T/4-1,T/4-1,3*T/4],seeds=[];
  if(T>=4){for(i=0;i<Math.min(4,R.c|0);i++)seeds.push(cor[i]);if(T>=8)for(i=0;i<Math.min(4,R.m|0);i++)seeds.push(mid[i])}
  if(sh.sx&&sh.sx.length)seeds=sh.sx.map(function(q){return q-1}).filter(function(q,j,a){return q>=0&&q<T&&a.indexOf(q)==j});
@@ -522,3 +522,42 @@ function cdDayDel(){var e=EVC();if(!e.pds||e.pds.length<2||!confirm("この日�
 var cdPgR0=trPgRes;trPgRes=function(e,X,Y){var a=arguments;return cdEach(e,function(){return cdPgR0.apply(null,a)})||null};
 var cdPgS0=pgSyncMine;pgSyncMine=function(e){var a=arguments,ch=false;cdEach(e,function(){if(cdPgS0.apply(null,a))ch=true;return null});return ch};
 var cdPgD0=vPg;vPg=function(){var e=EVC(),h=cdPgD0.apply(this,arguments);if(!e)return h;var ds=e.pds,tabs='<div class="ch" style="margin:0 0 8px">'+(ds?ds.map(function(d,i){return'<button class="'+(i==(e.pdi|0)?"on":"")+'" onclick="cdDaySw('+i+')">'+esc(d.n)+"</button>"}).join(""):'<button class="on">1日目</button>')+'<button onclick="cdDayAdd()">＋ 日を追加</button></div>'+(ds?'<div class="row" style="align-items:center;margin-bottom:6px"><input value="'+esc(ds[e.pdi|0].n)+'" style="max-width:9em" onchange="cdDayNm(this.value)"><button onclick="cdDayDel()">この日を消す</button></div>':"");return tabs+h};
+
+
+/* ---- シードをエントリー番号で指定／何日目に何回戦までを指定して進行表を日ごとに作る ---- */
+function cdSlotsB(R,sh){var seeds={};(sh.sn||[]).forEach(function(n){seeds[n]=1});
+ var side=function(a,b){var pairs=[],i=a,k;if(b<a)return pairs;
+  while(i<=b){if(seeds[i]){pairs.push([i-1,-1]);i++}else{var j=i,run=[];while(j<=b&&!seeds[j]){run.push(j-1);j++}
+    for(k=0;k+1<run.length;k+=2)pairs.push([run[k],run[k+1]]);if(run.length%2)pairs.push([run[run.length-1],-1]);i=j}}
+  return pairs};
+ var pl=side(sh.l[0],sh.l[1]),pr=side(sh.r[0],sh.r[1]),q=Math.max(pl.length,pr.length,1),P=trP2(q*2),T=2*P,sl=[];
+ [pl,pr].forEach(function(ps){for(var i=0;i<P/2;i++){var p=ps[i]||[-1,-1];sl.push(p[0],p[1])}});
+ var seed={},pos=[];sl.forEach(function(v,i){if(v>=0&&sl[i^1]===-1){seed[v]="シード";pos.push(i)}});
+ return{sl:sl,seed:seed,P:T,pos:pos}}
+function cdSlots(R,sh){return sh.sn&&sh.sn.length?cdSlotsB(R,sh):cdSlotsA(R,sh)}
+function cdSn(v){var L=trL();if(!L||!L._sh)return;var o=[],m;String(v).split(/[,、，\s]+/).forEach(function(t){if(!t)return;m=t.match(/^(\d+)[-〜~ー](\d+)$/);if(m){for(var k=+m[1];k<=+m[2]&&k<=2000;k++)o.push(k)}else if(+t>0)o.push(+t)});
+ o=o.filter(function(n,i,a){return a.indexOf(n)==i}).sort(function(a,b){return a-b});if(o.length)L._sh.sn=o;else delete L._sh.sn;L._sh.res={};L._r.ures={};trS=null;sv();render()}
+function cdDayMk(){var e=EVC();if(!e.pds){e.pds=[{n:"1日目",g:e.pg||null}];e.pdi=0}else e.pds[e.pdi|0].g=e.pg||null;e.pds.push({n:(e.pds.length+1)+"日目",g:null});sv();render()}
+function cdDayNmI(i,v){var e=EVC();if(e.pds&&e.pds[i]){e.pds[i].n=v||"日";sv();render()}}
+function cdDyEnd(i,v){var R=trR();R.dy=R.dy||[];R.dy[i]=Math.max(1,Math.round(+v)||1);cdBuild(true);sv();render()}
+function cdDyGet(R,i,nd,tot){return R.dy&&R.dy[i]!=null?R.dy[i]:Math.max(1,Math.round(tot*(i+1)/nd))}
+function cdDayOf(R,rn,nd,tot){var i;for(i=0;i<nd-1;i++)if(rn<=cdDyGet(R,i,nd,tot))return i;return nd-1}
+function cdRn(ms,R){var N=R.sheets?R.sheets.length:0,mx=0;ms.forEach(function(z){if(!(N>1&&z.si==N))mx=Math.max(mx,z.r+1)});return ms.map(function(z){return(N>1&&z.si==N)?mx+z.r+1:z.r+1})}
+function cdBuild(quiet){var e=EVC(),L=trR();if(!e||!L||!L.cm)return;var gs=cdGrids(e);if(quiet&&!gs.some(function(g){return g.ft}))return;
+ if(!quiet&&gs.length&&!gs.some(function(g){return g.ft})&&!confirm("今の進行表を、トーナメントのコート割り振りで作り直します。続けますか？"))return;
+ var cs=cdCl(L),old={};gs.forEach(function(g){g.rows.forEach(function(r){r.c.forEach(function(c){if(c.mk&&c.p)old[c.mk]=c.p})})});
+ var ms=cdAllMs(e,L),rn=cdRn(ms,L),tot=Math.max.apply(null,rn.concat([1])),nd=e.pds&&e.pds.length?e.pds.length:1,days=[],d,o,j;for(d=0;d<nd;d++)days.push({mo:0,mn:1e9,cells:{}});
+ ms.forEach(function(z,i){var m=L.cm[z.key];if(!m||!m.c||!m.o)return;var ci=cs.indexOf(m.c);if(ci<0)return;var D=days[cdDayOf(L,rn[i],nd,tot)];D.cells[m.o+","+ci]=z;D.mn=Math.min(D.mn,m.o);D.mo=Math.max(D.mo,m.o)});
+ days.forEach(function(D,d){var rows=[];if(D.mo>0)for(o=D.mn;o<=D.mo;o++){var r={l:String(o-D.mn+1),c:[]};for(j=0;j<cs.length;j++){var z=D.cells[o+","+j];if(z){var c={t:cdSide(z.C,z.r,z.k,0)+" vs "+cdSide(z.C,z.r,z.k,1),mk:z.key};if(old[z.key])c.p=old[z.key];r.c.push(c)}else r.c.push({t:""})}rows.push(r)}
+  var g=rows.length?{cols:cs.slice(),rows:rows,t:L.nm+(nd>1?" "+e.pds[d].n:"")+" 進行表",corner:"#",u:Date.now(),ft:1}:null;
+  if(nd>1){e.pds[d].g=g;if(d==(e.pdi|0))e.pg=g||undefined}else e.pg=g||undefined})}
+function cdDyUI(){var e=EVC(),R=trR(),h='<h3>日程（何日目に何回戦まで）</h3>';if(!e.pds||e.pds.length<2)return h+'<div class="small">1日目・2日目…と分けるときは日を追加してください。進行表も日ごとに作られます。</div><div class="row"><button onclick="cdDayMk()">＋ 2日目を作る</button></div>';
+ var nd=e.pds.length,ms=cdAllMs(e,R),tot=Math.max.apply(null,cdRn(ms,R).concat([1]));h+='<div class="small">全'+tot+'回戦（決勝まで）。各日に行う最後の回戦を入れます。</div>';
+ e.pds.forEach(function(dd,i){h+='<div class="row" style="align-items:center;margin:3px 0"><input value="'+esc(dd.n)+'" style="max-width:6.5em" onchange="cdDayNmI('+i+',this.value)">'+(i<nd-1?'<span>は</span><input type="number" inputmode="numeric" value="'+cdDyGet(R,i,nd,tot)+'" style="width:4em;text-align:center" onchange="cdDyEnd('+i+',this.value)"><span>回戦まで</span>':"<span>は それ以降（決勝まで）</span>")+"</div>"});
+ return h+'<div class="row"><button onclick="cdDayMk()">＋ 日を追加</button></div>'}
+var cdUI4=trUI;trUI=function(){var h=cdUI4.apply(this,arguments),L=trL();if(!L)return h;
+ var a='<h3>シードの位置（細かく調整）</h3>',i=h.indexOf(a);
+ if(i>=0){var n,b='<h3>出場者（名前と所属は別々に）</h3>',j=h.indexOf(b);
+  var sn=L._sh?'<h3>シードのエントリー番号（この枚）</h3><div class="small">シードにするエントリー番号を入れます（例 1,36,10-12）。シードの次の2ペアが1回戦を戦い、その勝者とシードが当たります。空欄なら自動で左右対称に置きます。</div><input value="'+esc((L._sh.sn||[]).join(","))+'" placeholder="例: 1, 36" onchange="cdSn(this.value)">':'<h3>シード</h3><div class="small">エントリー番号でシードを指定するには、「左右の範囲を指定する」を押してください。</div>';
+  h=h.slice(0,i)+sn+'<details><summary class="small">シードの位置を枠の番号で調整</summary>'+h.slice(i+a.length,j)+"</details>"+h.slice(j)}
+ return h.replace('<h3>コートの割り振り</h3>',cdDyUI()+'<h3>コートの割り振り</h3>')};
