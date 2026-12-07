@@ -3318,14 +3318,36 @@ function cdAuto(){var e=EVC(),R=trR();if(!e||!R)return;var cs=cdCl(R),nc=cs.leng
 
 
 /* ---- シードをエントリー番号で指定／何日目に何回戦までを指定して進行表を日ごとに作る ---- */
-function cdSlotsB(R,sh){var seeds={};(sh.sn||[]).forEach(function(n){seeds[n]=1});
- var side=function(a,b){var pairs=[],i=a,k;if(b<a)return pairs;
-  while(i<=b){if(seeds[i]){pairs.push([i-1,-1]);i++}else{var j=i,run=[];while(j<=b&&!seeds[j]){run.push(j-1);j++}
-    for(k=0;k+1<run.length;k+=2)pairs.push([run[k],run[k+1]]);if(run.length%2)pairs.push([run[run.length-1],-1]);i=j}}
-  return pairs};
- var pl=side(sh.l[0],sh.l[1]),pr=side(sh.r[0],sh.r[1]),q=Math.max(pl.length,pr.length,1),P=trP2(q*2),T=2*P,sl=[];
- [pl,pr].forEach(function(ps){for(var i=0;i<P/2;i++){var p=ps[i]||[-1,-1];sl.push(p[0],p[1])}});
- var seed={},pos=[];sl.forEach(function(v,i){if(v>=0&&sl[i^1]===-1){seed[v]="シード";pos.push(i)}});
+function cdSlotsB(R,sh){var sn={};(sh.sn||[]).forEach(function(n){sn[n]=1});
+ var sd=function(a,b){var o={n:Math.max(0,b-a+1),s:[],u:[]},i;for(i=a;i<=b;i++){if(sn[i])o.s.push(i);else o.u.push(i)}return o};
+ var A=[sd(sh.l[0],sh.l[1]),sd(sh.r[0],sh.r[1])];
+ var need=function(o){return Math.max(1,o.s.length+Math.ceil(o.u.length/2))};
+ var Q=trP2(Math.max(need(A[0]),need(A[1]),2)),Pp=2*Q,T=2*Pp,sl=[],seed={},pos=[],h;
+ for(h=0;h<2;h++){var o=A[h],n=o.n,ss=o.s.slice(),u=o.u.slice(),pr=cdPrio(Pp),pairs=[],i,k,typ={},res={},used={};
+  /* 余るBYE数: シードの数が多すぎるときは後ろから外す */
+  var mm=function(){return Math.max(0,n-Q)};
+  while(ss.length&&Q-ss.length-mm()<0){u.push(ss.pop())}
+  u.sort(function(a,b){return a-b});
+  var place=[];/* シード位置（角→中→…） */
+  pr.forEach(function(z){var p=z[0]>>1;if(place.length>=ss.length||used[p])return;if(used[p^1]&&typ[p^1]=="seed")return;used[p]=1;typ[p]="seed";place.push(p);if(!typ[p^1])typ[p^1]="res"});
+  for(i=0;i<Q&&place.length<ss.length;i++)if(!typ[i]){typ[i]="seed";place.push(i);if(!typ[i^1])typ[i^1]="res"}
+  var m=mm(),e=Math.max(0,Q-Math.max(n,Q>n?n:Q)),x;
+  /* 各種類の数: シード s / 1人+BYE x / 2人対戦 m / 空 e */
+  var s=ss.length;if(n>=Q){x=Q-s-m;e=0}else{x=n-s;e=Q-n}
+  var cand=[];for(i=0;i<Q;i++)if(typ[i]!="seed"&&typ[i]!="res")cand.push(i);
+  var resL=[];place.forEach(function(p){if(typ[p^1]=="res"&&resL.indexOf(p^1)<0)resL.push(p^1)});
+  /* 隣接ペア（シードの2回戦相手）は2人対戦を優先 */
+  var mLeft=m;resL.forEach(function(p){if(mLeft>0){typ[p]="M";mLeft--}else typ[p]="free"});
+  resL.forEach(function(p){if(typ[p]=="free")cand.push(p)});
+  cand.sort(function(a,b){return trRev(a,Q)-trRev(b,Q)});
+  cand.forEach(function(p,j){typ[p]=j<e?"E":j<e+x?"S":"M"});
+  /* 割り当て：シード→その隣の対戦に次の2人 */
+  var take=function(after){var j;for(j=0;j<u.length;j++)if(u[j]>after)return u.splice(j,1)[0];return u.length?u.shift():-1};
+  place.forEach(function(p,j){res[p]=[ss[j],-1];var q=p^1;if(typ[q]=="M"&&!res[q])res[q]=[take(ss[j]),take(ss[j])]});
+  for(i=0;i<Q;i++){if(res[i])continue;var t=typ[i];res[i]=t=="M"?[take(0),take(0)]:t=="S"?[take(0),-1]:[-1,-1]}
+  for(i=0;i<Q;i++){var pr2=res[i];[0,1].forEach(function(c){var v=pr2[c]>0?pr2[c]-1:-1;sl.push(v)})}
+ }
+ sl.forEach(function(v,i){if(v>=0&&sl[i^1]===-1){seed[v]="シード";pos.push(i)}});
  return{sl:sl,seed:seed,P:T,pos:pos}}
 function cdSlots(R,sh){return sh.sn&&sh.sn.length?cdSlotsB(R,sh):cdSlotsA(R,sh)}
 function cdSn(v){var L=trL();if(!L||!L._sh)return;var o=[],m;String(v).split(/[,、，\s]+/).forEach(function(t){if(!t)return;m=t.match(/^(\d+)[-〜~ー](\d+)$/);if(m){for(var k=+m[1];k<=+m[2]&&k<=2000;k++)o.push(k)}else if(+t>0)o.push(+t)});
