@@ -3450,6 +3450,30 @@ var cdE0=EVC;EVC=function(){var e=cdE0.apply(this,arguments);if(e){try{cdShare(e
 
 var cdTU2=trUI;trUI=function(){var h=cdTU2.apply(this,arguments);try{var L=trL(),e=EVC();if(trS&&L&&L.kind=="団体"){var C=trCalc(e,L),o=C.lv[trS.r]&&C.lv[trS.r][trS.k];if(o&&o.a>=0&&o.b>=0){var X=C.nm(o.a),Y=C.nm(o.b),t=null;cdTies(e).forEach(function(z){if(!t&&((trSame(z.x,X)&&trSame(z.y,Y))||(trSame(z.x,Y)&&trSame(z.y,X))))t=z});if(t&&t.subs&&t.subs.length)h+='<div class="card" style="margin-top:8px"><b>団体戦の内訳</b>'+cdTieH(t,!trSame(t.x,X))+"</div>"}}}catch(x){}return h};
 
+/* ---- 簡易入力モード（採点票）：ポイントを○×で記録。サーバー・サイド・時刻・審判も入力 ---- */
+function shHm(){var d=new Date();return("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+function shRo(){return !!((typeof SHARE!="undefined"&&SHARE)||(window.CTX&&CTX.ro))}
+function shMode(v){var m=cm();if(!m||shRo())return;if(v)m.sm=1;else delete m.sm;sv();render()}
+function shPt(side){var m=cm();if(!m||shRo()||calc(m).over)return;m.log.push({pl:side*2,k:"w",s:"",h:"",c:"",rc:"",sk:"",lp:"",m:"",f:1,q:1});m.dr={f:1};m.tt=m.tt||{};if(!m.tt.s)m.tt.s=shHm();
+ if(calc(m).over){m.e=Date.now();if(!m.tt.e)m.tt.e=shHm()}sv();render()}
+function shUndo(){var m=cm();if(!m||shRo()||!m.log.length)return;m.log.pop();m.e=null;if(!calc(m).over&&m.tt)delete m.tt.e;if(!m.log.length&&m.tt)delete m.tt.s;sv();render()}
+function shF(k,v){var m=cm();if(!m||shRo())return;if(k=="s"||k=="e"){m.tt=m.tt||{};if(v)m.tt[k]=v;else delete m.tt[k]}else if(k=="rm"||k=="rs"){m.rf=m.rf||["",""];m.rf[k=="rm"?0:1]=v}else if(k=="sd"){if(v)m.sd=v;else delete m.sd}sv()}
+function shSf(v){var m=cm();if(!m||shRo())return;m.sf=+v?1:0;sv();render()}
+function shSheet(m){var c=calc(m),ro=shRo(),A=m.a.filter(Boolean).join("・")||"自ペア",B=m.b.filter(Boolean).join("・")||"相手ペア",tt=m.tt||{},rf=m.rf||["",""],I='style="padding:6px;min-width:0"';
+ var last=c.over?c.gl.length-1:c.gi,h='<div class="card"><b>📝 採点票（簡易入力）</b><div class="small">'+esc(SA(m))+" vs "+esc(m.sb||"")+" / "+m.n+"Gマッチ"+(m.c?" / コート"+m.c:"")+'</div>'+
+  '<div class="row" style="align-items:center;margin-top:6px;flex-wrap:wrap"><span>開始</span><input type="time" '+I+' value="'+esc(tt.s||"")+'" onchange="shF(\'s\',this.value)"'+(ro?" disabled":"")+'><span>終了</span><input type="time" '+I+' value="'+esc(tt.e||"")+'" onchange="shF(\'e\',this.value)"'+(ro?" disabled":"")+'></div>'+
+  '<div class="row" style="align-items:center;margin-top:6px;flex-wrap:wrap"><span>主審</span><input '+I+' value="'+esc(rf[0]||"")+'" onchange="shF(\'rm\',this.value)" style="max-width:8em"'+(ro?" disabled":"")+'><span>副審</span><input '+I+' value="'+esc(rf[1]||"")+'" onchange="shF(\'rs\',this.value)" style="max-width:8em"'+(ro?" disabled":"")+'></div>'+
+  '<div class="row" style="align-items:center;margin-top:6px;flex-wrap:wrap"><span>先にサーブ</span><select style="width:auto" onchange="shSf(this.value)"'+(ro?" disabled":"")+'><option value="0"'+(m.sf?"":" selected")+'>'+esc(A)+'</option><option value="1"'+(m.sf?" selected":"")+'>'+esc(B)+'</option></select><span>サイド</span><select style="width:auto" onchange="shF(\'sd\',this.value)"'+(ro?" disabled":"")+'><option value="">未選択</option><option'+(m.sd=="左"?" selected":"")+'>左</option><option'+(m.sd=="右"?" selected":"")+'>右</option></select><span class="small">（自ペアのコート側）</span></div></div>';
+ h+='<div class="card" style="text-align:center"><div class="small">ゲームカウント</div><div style="font-size:34px;font-weight:700">'+GS(m,c,0)+" - "+GS(m,c,1)+"</div>"+(c.over?'<div class="win">勝者：'+esc(c.over==1?A:B)+"</div>":"")+"</div>";
+ var side=function(g,i,sv){var mk=g.pts.map(function(x){return'<span style="display:inline-block;min-width:26px;text-align:center;font-size:20px;font-weight:700;color:'+(x.wt==i?"var(--"+(i?"b":"a")+")":"var(--tx);opacity:.6")+'">'+(x.wt==i?"○":"×")+"</span>"}).join("");
+  return'<div style="display:flex;align-items:center;gap:6px;margin:4px 0"><span style="min-width:24px;height:24px;border:1.5px solid var(--'+(i?"b":"a")+');border-radius:50%;text-align:center;line-height:22px;font-weight:700;font-size:13px">'+(sv==i?"S":"R")+'</span><span class="small" style="min-width:4em;max-width:6em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">'+esc(i?B:A)+'</span><div style="flex:1;display:flex;flex-wrap:wrap">'+mk+"</div></div>"};
+ for(var gi=0;gi<=last;gi++){var pts=c.pts.filter(function(x){return x.gi==gi}),done=gi<c.gl.length,sc=done?c.gl[gi].s:c.p[0]+"-"+c.p[1],svr=pts.length?pts[0].st:c.nx.t,g={pts:pts};
+  h+='<div class="card"><div style="display:flex;justify-content:space-between"><b>第'+(gi+1)+"ゲーム"+(!done&&!c.over&&c.fin?"（ファイナル）":"")+'</b><b style="font-size:20px">'+sc+(done?"":' <span class="small">進行中</span>')+"</b></div>"+side(g,0,svr)+side(g,1,svr)+"</div>"}
+ if(!ro&&!c.over)h+='<div class="row" style="margin:8px 0;position:sticky;bottom:70px"><button class="blk" style="flex:1;padding:18px 6px;background:var(--a);color:#fff" onclick="shPt(0)">'+esc(A)+"<br>得点 ○</button>"+'<button class="blk" style="flex:1;padding:18px 6px;background:var(--b);color:#fff" onclick="shPt(1)">'+esc(B)+"<br>得点 ○</button></div>";
+ if(!ro)h+='<div class="row"><button onclick="shUndo()"'+(m.log.length?"":" disabled")+'>↩ 1点戻す</button><button onclick="shMode(0)">🔎 詳細入力に切り替え</button></div>';
+ return h}
+var shE0=entry;entry=function(m){if(m&&m.sm)return shSheet(m);var h=shE0.apply(this,arguments);return m&&!m.ro&&!shRo()?'<div class="row" style="margin-bottom:6px"><button onclick="shMode(1)">📝 簡易入力（採点票）に切り替え</button></div>'+h:h};
+
 boot();
 function cloudDB(){
  var subs={ms:[],ev:[],cfg:[]},rev="0",busy=false,timer=null,failed=false;
