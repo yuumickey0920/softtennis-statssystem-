@@ -703,3 +703,30 @@ function shSheet(m){var c=calc(m),ro=shRo(),A=m.a.filter(Boolean).join("・")||"
  if(!ro)h+='<div class="row"><button onclick="shUndo()"'+(m.log.length?"":" disabled")+'>↩ 1点戻す</button><button onclick="shMode(0)">🔎 詳細入力に切り替え</button></div>';
  return h}
 var shE0=entry;entry=function(m){if(m&&m.sm)return shSheet(m);var h=shE0.apply(this,arguments);return m&&!m.ro&&!shRo()?'<div class="row" style="margin-bottom:6px"><button onclick="shMode(1)">📝 簡易入力（採点票）に切り替え</button></div>'+h:h};
+
+/* ---- ドローの表示設定：全体／ラウンド、表示範囲（1R〜FR）、2列表示、倍率 ---- */
+var cdVw={m:"all",from:0,col:1,z:100};
+try{var cdVs=JSON.parse(localStorage.getItem("cdVw")||"null");if(cdVs)cdVw=Object.assign(cdVw,cdVs)}catch(x){}
+function cdVwSet(k,v){cdVw[k]=v;try{localStorage.setItem("cdVw",JSON.stringify(cdVw))}catch(x){}render()}
+function cdRLab(R,r){var l=R-1-r;return l==0?"FR":l==1?"SF":l==2?"QF":(r+1)+"R"}
+function cdVwBar(C){var R=C.R,o="",r;for(r=0;r<R;r++)o+='<option value="'+r+'"'+(cdVw.from==r?" selected":"")+">"+cdRLab(R,r)+"</option>";
+ return'<details open style="margin:6px 0"><summary class="small">⚙ 表示設定</summary><div class="row" style="align-items:center;flex-wrap:wrap;margin-top:6px"><div class="ch" style="margin:0"><button class="'+(cdVw.m=="all"?"on":"")+'" onclick="cdVwSet(\'m\',\'all\')">全体</button><button class="'+(cdVw.m=="round"?"on":"")+'" onclick="cdVwSet(\'m\',\'round\')">ラウンド</button></div>'+
+  (cdVw.m=="round"?'<span>表示範囲</span><select style="width:auto" onchange="cdVwSet(\'from\',+this.value)">'+o+'</select><span class="small">（ここから最大4回戦分）</span>':'<label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" style="width:auto"'+(cdVw.col?" checked":"")+' onchange="cdVwSet(\'col\',this.checked?1:0)">2列表示（左右から）</label>')+
+  '<span>倍率</span><input type="range" min="50" max="150" step="10" value="'+cdVw.z+'" style="width:130px" oninput="cdVw.z=+this.value;this.nextSibling.textContent=this.value+\'%\'" onchange="cdVwSet(\'z\',+this.value)"><span>'+cdVw.z+'%</span></div></details>'}
+function cdZoom(h){var z=cdVw.z/100;if(z==1)return h;return h.replace(/<svg viewBox="0 0 ([\d.]+) ([\d.]+)" width="[\d.]+" height="[\d.]+" style="display:block;min-width:[\d.]+px">/,function(a,w,hh){return'<svg viewBox="0 0 '+w+" "+hh+'" width="'+(w*z).toFixed(0)+'" height="'+(hh*z).toFixed(0)+'" style="display:block;min-width:'+(w*z).toFixed(0)+'px">'})}
+function cdRoundSvg(L,C,from,cnt){var R=C.R,RED="#d9605a",GR="#9aa0a6",W=214,GAP=44,PH=52,TOP=42,to=Math.min(R-1,from+cnt-1),vis=function(o){return o.a!==-1&&o.b!==-1},h="",r,k,Y=[];
+ /* 縦位置：最初の回は表示する試合を順に並べ、先の回は下の位置の平均 */
+ var n0=C.lv[from].length,y0=[],rank=0,last=null;for(k=0;k<n0;k++){if(vis(C.lv[from][k])){y0.push(rank*PH);last=rank*PH;rank++}else y0.push(null)}
+ var nx=null;for(k=n0-1;k>=0;k--){if(y0[k]!=null)nx=y0[k];else if(y0[k]==null){var pv=null,q;for(q=k-1;q>=0&&y0[q]==null;q--);pv=q>=0?y0[q]:null;y0[k]=-1e9;y0[k]={f:1,p:pv,n:nx}}}
+ var base=[];for(k=0;k<n0;k++){var v=y0[k];if(v&&v.f)v=v.p!=null?v.p+PH/2:(v.n!=null?v.n-PH/2:0);base.push(v)}
+ for(r=from;r<=to;r++){var m=C.lv[r].length,sp=Math.pow(2,r-from),ys=[];for(k=0;k<m;k++){var s=0,c=0,i;for(i=k*sp;i<(k+1)*sp&&i<n0;i++){s+=base[i];c++}ys.push(c?s/c:0)}
+  for(k=1;k<m;k++)if(ys[k]<ys[k-1]+PH&&vis(C.lv[r][k])&&vis(C.lv[r][k-1]))ys[k]=ys[k-1]+PH;Y[r]=ys}
+ var mx=0;for(r=from;r<=to;r++)C.lv[r].forEach(function(o,k){if(vis(o))mx=Math.max(mx,Y[r][k])});
+ var Wt=(to-from+1)*(W+GAP)+10,Ht=TOP+mx+PH+10,X=function(r){return 6+(r-from)*(W+GAP)},T=function(x,y,t,o){return'<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" font-size="'+(o.f||11)+'" fill="'+(o.c||"currentColor")+'"'+(o.b?' font-weight="700"':"")+' text-anchor="'+(o.a||"start")+'">'+esc(t)+"</text>"};
+ for(r=from;r<=to;r++){h+=T(X(r),16,cdRound(R,r),{b:1,f:12});C.lv[r].forEach(function(o,k){if(!vis(o))return;var y=TOP+Y[r][k],x=X(r),sel=trS&&trS.r==r&&trS.k==k,w=o.w;
+  var nm=function(v){return v==null?"未定":(v+1)+" "+C.nm(v)},sc=function(i){return i?o.sb:o.sa},rw=function(i,yy){var win=w==i;return T(x+8,yy,nm(i?o.b:o.a).slice(0,17),{b:win,c:win?RED:null,f:11})+(o.sa!=null?T(x+W-8,yy,String(sc(i)),{a:"end",b:win,c:win?RED:null,f:12}):"")};
+  h+='<rect x="'+x+'" y="'+(y-22)+'" width="'+W+'" height="44" rx="8" fill="'+(sel?"#f2c14e55":"var(--card,#fff)")+'" stroke="'+(w!=null?RED:GR)+'" stroke-width="'+(w!=null?1.8:1)+'"'+(o.a>=0&&o.b>=0?' onclick="trSel('+r+","+k+')" style="cursor:pointer"':"")+"/>"+
+   '<line x1="'+x+'" x2="'+(x+W)+'" y1="'+y+'" y2="'+y+'" stroke="'+GR+'" stroke-opacity=".4"/>'+rw(0,y-7)+rw(1,y+15);
+  if(r<to){var pk=k>>1,po=C.lv[r+1][pk];if(po&&vis(po)){var py=TOP+Y[r+1][pk],xm=x+W+GAP/2,red=w!=null;h+='<path d="M'+(x+W)+" "+y+" H"+xm+" V"+py+" H"+(X(r+1))+'" fill="none" stroke="'+(red?RED:GR)+'" stroke-width="'+(red?1.8:1)+'"/>'}}})}
+ return'<div style="overflow:auto;background:var(--card,#fff);border-radius:12px;border:1px solid #8884"><svg viewBox="0 0 '+Wt+" "+Ht.toFixed(0)+'" width="'+Wt+'" height="'+Ht.toFixed(0)+'" style="display:block;min-width:'+Wt+'px">'+h+"</svg></div>"}
+var cdSv0=trSvg;trSvg=function(L,C){var h;try{h=cdVw.m=="round"?cdRoundSvg(L,C,Math.min(cdVw.from,C.R-1),4):(cdVw.col?cdSv0.apply(this,arguments):cdRoundSvg(L,C,0,C.R))}catch(x){h=cdSv0.apply(this,arguments)}return cdVwBar(C)+cdZoom(h)};
