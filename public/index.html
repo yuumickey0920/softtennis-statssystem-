@@ -54,7 +54,7 @@ function ld(){try{db=JSON.parse(localStorage.getItem("st3")||'{"ev":[],"ms":[]}'
 function lsv(){try{localStorage.setItem("st3",JSON.stringify(db));localStorage.setItem("st3e",eid||"")}catch(e){}}
 function txt(t){document.getElementById("sv").textContent=t}
 function sv(){lsv();txt(DB?"☁ 保存中…":"✓ 端末に保存");clearTimeout(ft);ft=setTimeout(flush,500)}
-function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function cm(){return db.ms.find(function(m){return m.id==mid})}
 function L(){if(sc=="ev")return db.ms.filter(function(m){return m.ev==eid});if(sc=="rg"){var a=rf?new Date(rf).getTime():0,b=rtD?new Date(rtD).getTime()+864e5:9e15;return db.ms.filter(function(m){return m.d>=a&&m.d<b})}return db.ms}
 function pc(a,b){return b?Math.round(a/b*100)+"%":"-"}

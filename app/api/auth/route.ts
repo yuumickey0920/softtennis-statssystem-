@@ -19,8 +19,8 @@ async function register(req: Request, body: any) {
     const b = crypto.randomBytes(6)
     code = Array.from(b, (x: number) => A[x % A.length]).join("")
   }
-  if (!/^[A-Z0-9_-]{3,32}$/.test(code)) {
-    return Response.json({ error: "コードは英数字・-・_ の3〜32文字で入力してください" }, { status: 400, headers: noStore })
+  if (!/^[A-Z0-9_-]{4,32}$/.test(code)) {
+    return Response.json({ error: "コードは英数字・-・_ の4〜32文字で入力してください" }, { status: 400, headers: noStore })
   }
   await ensureSchema()
   if (code === normCode(adminCode())) {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { ensureSchema, getSession } from "@/lib/auth"
 
 // 組み合わせ表・進行表の写真を AI(Claude) で読み取る API。
 // Vercel の環境変数に ANTHROPIC_API_KEY を設定してください（任意: ANTHROPIC_MODEL）。
@@ -14,6 +15,11 @@ export async function POST(req: Request) {
       { error: "AI読み取りが未設定です。Vercelの環境変数 ANTHROPIC_API_KEY を設定してください。" },
       { status: 501 },
     )
+  }
+  await ensureSchema()
+  const s = await getSession(req)
+  if (!s || !s.tid || (s.k !== "t" && s.k !== "a")) {
+    return NextResponse.json({ error: "ログインが必要です" }, { status: 401 })
   }
   let image = ""
   try {

@@ -104,7 +104,11 @@ export async function getSession(req: Request): Promise<Session | null> {
 /* ログイン試行の簡易レート制限（同一IPで10分に10回まで失敗可）。サーバーレス環境ではインスタンス単位の目安です */
 const fails = new Map<string, { n: number; t: number }>()
 export function clientIp(req: Request): string {
-  return (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "local"
+  // Vercel が付与する値を優先（クライアントが自由に書き換えられる x-forwarded-for の先頭は使わない）
+  const v = req.headers.get("x-vercel-forwarded-for") || req.headers.get("x-real-ip")
+  if (v) return v.split(",")[0].trim()
+  const xf = (req.headers.get("x-forwarded-for") || "").split(",")
+  return xf[xf.length - 1].trim() || "local"
 }
 export function isLimited(ip: string): boolean {
   const f = fails.get(ip)

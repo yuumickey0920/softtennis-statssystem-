@@ -72,6 +72,7 @@ export async function PUT(req: Request) {
   const token = new URL(req.url).searchParams.get("s") || ""
   const x = await load(token)
   if (!x) return bad("共有リンクが無効です", 404)
+  if (Number(req.headers.get("content-length") || 0) > 200_000) return bad("too large", 413)
   const b = await req.json().catch(() => null)
   if (!b || typeof b.patch !== "object") return bad("invalid")
   const m = Object.assign(x.m, sanitize(b.patch))
