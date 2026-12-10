@@ -369,7 +369,7 @@ function cdPgCards(e,g){var cgm={},cgn=0,gi=cdGrids(e).indexOf(g._src||g),T=cdTe
    var sel=pgSel==(c._o?c._o[0]:ri)+","+(c._o?c._o[1]:ci)?"outline:3px solid var(--ac);":"";
    var cur=c.cd?sub:(tie&&tie.subs?tie.subs.filter(function(z){return z.s==1})[0]||null:null);
    var row=function(i){var n=tm[i]||"",sc=has?(c.cd&&sub&&sub.s&&sub.a!=null?((i^rv)?sub.b:sub.a):(i?p.b:p.a)):"",win=sd&&sd==(i?"b":"a"),pl=cur?((i^rv)?cur.pb:cur.pa):null;return'<div style="display:flex;align-items:center;gap:8px;padding:5px 4px"><span style="opacity:.6;min-width:1.2em">'+num(n)+'</span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(n)+"</div>"+(pl&&pl.length?'<div style="font-size:11px;opacity:.75">'+esc(pl.join(" / "))+"</div>":"")+'</div><span style="min-width:30px;text-align:center;border-radius:6px;padding:4px 6px;font-weight:700;font-size:17px;background:#e4e4e8;'+(win?"color:#d4165c":"")+'">'+(has?sc:"")+"</span></div>"};
-   return'<td colspan="'+(c.s||1)+'" data-ri="'+(c._o?c._o[0]:ri)+'" data-ci="'+(c._o?c._o[1]:ci)+'" data-gi="'+gi+'" data-mk="'+esc(c.mk||"")+'" onclick="pgPick('+(c._o?c._o[0]:ri)+","+(c._o?c._o[1]:ci)+')" style="padding:6px;vertical-align:top"><div style="background:'+bg+";border-radius:16px;padding:8px 10px;box-shadow:0 1px 4px rgba(0,0,0,.12);"+sel+'"><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px"><span style="background:#fff;border-radius:6px;padding:2px 8px;font-weight:700">'+(c.cd?c.cd+" ・ ":"")+(s==2?"終了":s==1?"進行中":"未開始")+(p.g?" ・ "+esc(p.g):"")+'</span><span style="opacity:.7">'+esc(p.m||"")+'</span></div><div style="background:rgba(255,255,255,.65);border-radius:10px;margin-top:6px;padding:2px 4px">'+(c.by?'<div style="text-align:center;padding:10px;font-weight:700;opacity:.6">BYE（対戦なし）</div>':tm.length>1?row(0)+row(1):esc(c.t))+"</div></div></td>"}).join("")+"</tr>"});
+   return'<td colspan="'+(c.s||1)+'" data-ri="'+(c._o?c._o[0]:ri)+'" data-ci="'+(c._o?c._o[1]:ci)+'" data-gi="'+gi+'" data-mk="'+esc(c.mk||"")+'" onclick="pgPick('+(c._o?c._o[0]:ri)+","+(c._o?c._o[1]:ci)+')" style="padding:6px;vertical-align:top"><div style="background:'+bg+";border-radius:16px;padding:8px 10px;box-shadow:0 1px 4px rgba(0,0,0,.12);"+sel+'"><div style="display:flex;justify-content:space-between;align-items:center;font-size:12px"><span style="background:#fff;border-radius:6px;padding:2px 8px;font-weight:700;border-left:4px solid '+(/女/.test(c.cat||"")?"#e0709a":/男/.test(c.cat||"")?"#4a7fd4":"#bbb")+'">'+(c.cd?c.cd+" ・ ":"")+(s==2?"終了":s==1?"進行中":"未開始")+(c.cat?" ・ "+esc(c.cat):"")+(p.g?" ・ "+esc(p.g):"")+'</span><span style="opacity:.7">'+esc(p.m||"")+'</span></div>'+(c.rdn?'<div class="small" style="margin:3px 2px 0;opacity:.75">'+esc(c.rdn)+"</div>":"")+'<div style="background:rgba(255,255,255,.65);border-radius:10px;margin-top:6px;padding:2px 4px">'+(c.by?'<div style="text-align:center;padding:10px;font-weight:700;opacity:.6">BYE（対戦なし）</div>':tm.length>1?row(0)+row(1):esc(c.t))+"</div></div></td>"}).join("")+"</tr>"});
  return h+"</table></div>"}
 var cdPg0=vPg;vPg=function(){var h=cdPg0.apply(this,arguments),e=EVC(),g=pgG(e);if(!g||pgEd)return h;
  var a=h.indexOf('<div class="card sc" style="padding:4px"><table'),b=a<0?-1:h.indexOf("</table></div>",a);if(b<0)return h;
@@ -430,11 +430,18 @@ function cdSlotsA(R,sh){var nl=Math.max(0,sh.l[1]-sh.l[0]+1),nr=Math.max(0,sh.r[
  var seed={};seeds.forEach(function(p){if(sl[p]>=0&&sl[p^1]===-1)seed[sl[p]]=(sh.sx&&sh.sx.length)?(cor.indexOf(p)>=0?"角":mid.indexOf(p)>=0?"中":"シード"):(cor.indexOf(p)>=0?"角":"中")});
  return{sl:sl,seed:seed,P:T,pos:seeds}}
 function trShN(n){var R=trR();if(!R)return;n=Math.max(1,Math.min(8,Math.round(+n)||1));R.sheets=cdMk(R,n);R.ures={};trShI=0;trS=null;sv();render()}
-function trShRng(i,f,v){var R=trR();if(!R||!R.sheets)return;var z=R.sheets[i];z[f[0]][+f[1]]=Math.round(+v)||0;z.res={};R.ures={};trS=null;sv();render()}
+function trShRng(i,f,v){var R=trR();if(!R||!R.sheets)return;var z=R.sheets[i];v=Math.round(+v)||0;
+ if(f=="lm"||f=="rm"){var k=f=="lm"?"l":"r",n=Math.max(0,z[k][1]-z[k][0]+1);z[f=="lm"?"lt":"rt"]=Math.max(0,Math.min(n,v-z[k][0]+1))}
+ else{z[f[0]][+f[1]]=v;["lt","rt"].forEach(function(q){var k=q=="lt"?"l":"r",n=Math.max(0,z[k][1]-z[k][0]+1);if(z[q]!=null&&z[q]>n)z[q]=null})}
+ z.res={};R.ures={};trS=null;sv();render()}
+function cdQtr(R,z,h){try{var S=cdSlots(R,z),P=S.P/2,i,n=0;for(i=h*P;i<h*P+P/2;i++)if(S.sl[i]>=0)n++;return n}catch(x){return Math.ceil(Math.max(0,z[h?"r":"l"][1]-z[h?"r":"l"][0]+1)/2)}}
 function trShOff(){var R=trR();if(!R)return;delete R.sheets;delete R.ures;trShI=0;trS=null;sv();render()}
-function trShUI(L){var R=trR(),h='<h3>トーナメント表の枚数・左右の範囲</h3>';if(!R.sheets){return h+'<div class="small">今は1枚を自動で左右に分けています。枚数や、左列・右列のエントリー番号を指定するときは押してください。</div><div class="row"><button class="on" onclick="trShN(1)">左右の範囲を指定する</button></div>'}
- h+=trNum("trShN",R.sheets.length,1,8)+'<div class="small">各枚の左列・右列に入るエントリー番号を指定します（左列は左側、右列は右側に出ます。1〜'+R.n+'）。複数枚のときは、各枚の勝者どうしが「上位ブロック」で対戦します。</div>';
- R.sheets.forEach(function(z,i){var I='type="number" inputmode="numeric" style="width:4.2em;text-align:center;margin:0;padding:6px"';h+='<div class="card" style="margin:6px 0;padding:8px"><b>'+(i+1)+'枚目</b><div class="row" style="align-items:center;margin-top:4px"><span style="min-width:3em">左列</span><input '+I+' value="'+z.l[0]+'" onchange="trShRng('+i+',\'l0\',this.value)"><span>〜</span><input '+I+' value="'+z.l[1]+'" onchange="trShRng('+i+',\'l1\',this.value)"><span>番</span></div><div class="row" style="align-items:center;margin-top:4px"><span style="min-width:3em">右列</span><input '+I+' value="'+z.r[0]+'" onchange="trShRng('+i+',\'r0\',this.value)"><span>〜</span><input '+I+' value="'+z.r[1]+'" onchange="trShRng('+i+',\'r1\',this.value)"><span>番</span></div></div>'});
+function trShUI(L){var R=trR(),h='<h3>トーナメント表の枚数・4分割の範囲</h3>';if(!R.sheets){return h+'<div class="small">今は1枚を自動で左右に分けています。枚数や、左列・右列のエントリー番号を指定するときは押してください。</div><div class="row"><button class="on" onclick="trShN(1)">左右の範囲を指定する</button></div>'}
+ h+=trNum("trShN",R.sheets.length,1,8)+'<div class="small">各枚を「左上・左下・右上・右下」の4つに分けて、入るエントリー番号を指定します（左側は左上→左下、右側は右上→右下の順で続きます。1〜'+R.n+'）。複数枚のときは、各枚の勝者どうしが「上位ブロック」で対戦します。</div>';
+ R.sheets.forEach(function(z,i){var I='type="number" inputmode="numeric" style="width:4.2em;text-align:center;margin:0;padding:6px"',q='<div class="card" style="margin:6px 0;padding:8px"><b>'+(i+1)+'枚目</b>';
+  [[0,"l","左"],[1,"r","右"]].forEach(function(H){var h=H[0],k=H[1],a=z[k][0],c=z[k][1],tn=z[h?"rt":"lt"],t=tn!=null?tn:cdQtr(R,z,h),m=a+t-1,pre=h?"r":"l";
+   q+='<div class="row" style="align-items:center;margin-top:4px"><span style="min-width:3.6em">'+H[2]+'上</span><input '+I+' value="'+a+'" onchange="trShRng('+i+",'"+pre+"0',this.value)\"><span>〜</span><input "+I+' value="'+m+'" onchange="trShRng('+i+",'"+pre+"m',this.value)\"><span>番</span></div>"+'<div class="row" style="align-items:center;margin-top:4px"><span style="min-width:3.6em">'+H[2]+'下</span><span style="width:4.2em;text-align:center">'+(m+1)+'</span><span>〜</span><input '+I+' value="'+c+'" onchange="trShRng('+i+",'"+pre+"1',this.value)\"><span>番</span></div>"});
+  h+=q+'</div>'});
  return h+'<div class="row"><button onclick="trShOff()">自動配置に戻す</button></div>'}
 function trShTabs(L){var R=L._r;if(!R||!R.sheets)return"";var N=R.sheets.length,i;return'<div class="ch" style="margin-top:8px">'+R.sheets.map(function(z,i){return'<button class="'+(trShI==i?"on":"")+'" onclick="trShI='+i+';trS=null;render()">'+(i+1)+"枚目 "+z.l[0]+"〜"+z.l[1]+" ／ "+z.r[0]+"〜"+z.r[1]+"</button>"}).join("")+(N>1?'<button class="'+(trShI>=N?"on":"")+'" onclick="trShI='+N+';trS=null;render()">上位ブロック</button>':"")+"</div>"}
 /* シード位置の編集は、今の枚のシードに対して行う */
@@ -636,6 +643,10 @@ function cdSlotsC(R,sh){var sn={};(sh.sn||[]).forEach(function(n){sn[n]=1});
   else if(K>0){var j;for(j=0;j<K;j++){var z=order[j];sz[z.u]=3;ori[z.u]=z.o;take[z.u]=ss[j]}
    var r=n-3*K,fr=[];for(i=0;i<U;i++)if(!sz[i])fr.push(i);fr.sort(function(a,b){return trRev(a,U)-trRev(b,U)});var x=Math.floor(r/2),y=r%2;fr.forEach(function(un,q){sz[un]=q<x?2:(q==x&&y?1:0)})}
   else{var all=[];for(i=0;i<U;i++)all.push(i);all.sort(function(a,b){return trRev(a,U)-trRev(b,U)});var x2=Math.floor(n/2),y2=n%2;all.forEach(function(un,q){sz[un]=q<x2?2:(q==x2&&y2?1:0)})}
+  var nT=sh[h?"rt":"lt"];
+  if(nT!=null&&nT>=0&&nT<=n){var dl=nT,tp=0;for(i=0;i<U;i++)if(i<U/2)tp+=sz[i];dl=nT-tp;
+   var pick=function(top,inc){var bi=-1;for(i=0;i<U;i++){if((i<U/2)!=top||take[i]!=null)continue;if(inc?sz[i]>=4:sz[i]<=0)continue;if(bi<0||(inc?sz[i]<sz[bi]:sz[i]>sz[bi]))bi=i}return bi};
+   while(dl!=0){var qa=dl>0?pick(true,true):pick(true,false),qb=dl>0?pick(false,false):pick(false,true);if(qa<0||qb<0)break;sz[qa]+=dl>0?1:-1;sz[qb]+=dl>0?-1:1;dl+=dl>0?-1:1}}
   var nx=function(){return u.length?u.shift():-1};
   for(i=0;i<U;i++){var up=i<U/2?0:1,pr=[],c=sz[i],S=take[i];
    var Sp=function(v){return[v,-1]},M=function(){var a=nx(),b=nx();return[a,b]};
@@ -673,7 +684,7 @@ function cdBuild(quiet){var e=EVC(),L=trR();if(!e||!L||!L.cm)return;var gs=cdGri
 function cdDyUI(){var e=EVC(),R=trR(),h='<h3>日程（何日目に何回戦まで）</h3>';if(!e.pds||e.pds.length<2)return h+'<div class="small">1日目・2日目…と分けるときは日を追加してください。進行表も日ごとに作られます。</div><div class="row"><button onclick="cdDayMk()">＋ 2日目を作る</button></div>';
  var nd=e.pds.length,ms=cdAllMs(e,R),tot=Math.max.apply(null,cdRn(ms,R).concat([1]));h+='<div class="small">全'+tot+'回戦（決勝まで）。各日の終わりを「◯回戦まで」か「ベスト◯まで決定」で入れます。コート名も日ごとに別々に決められます。</div>';
  e.pds.forEach(function(dd,i){var last=i==nd-1,b=(R.dyb&&R.dyb[i])||0;
-  h+='<div class="card" style="margin:6px 0;padding:8px"><div class="row" style="align-items:center;flex-wrap:wrap"><input value="'+esc(dd.n)+'" style="max-width:6.5em" onchange="cdDayNmI('+i+',this.value)">'+(last?"<span>は それ以降（決勝まで）</span>":'<span>は</span><input type="number" inputmode="numeric" value="'+cdDyGet(R,i,nd,tot)+'" style="width:4em;text-align:center"'+(b?" disabled":"")+' onchange="cdDyEnd('+i+',this.value)"><span>回戦まで</span><span class="small">または</span><select style="width:auto" onchange="cdDyBest('+i+',this.value)"><option value="">ベスト指定なし</option>'+[16,8,4,2,1].map(function(n){return'<option value="'+n+'"'+(b==n?" selected":"")+">"+(n==1?"優勝まで決定":"ベスト"+n+"まで決定")+"</option>"}).join("")+"</select>")+'</div><div class="row" style="align-items:center;margin-top:4px"><span class="small">コート名</span><input value="'+esc(cdClD(R,i).join(","))+'" onchange="cdDcl('+i+',this.value)"></div></div>'});
+  h+='<div class="card" style="margin:6px 0;padding:8px"><div class="row" style="align-items:center;flex-wrap:wrap"><input value="'+esc(dd.n)+'" style="max-width:6.5em" onchange="cdDayNmI('+i+',this.value)">'+(last?"<span>は それ以降（決勝まで）</span>":'<span>は</span><input type="number" inputmode="numeric" value="'+cdDyGet(R,i,nd,tot)+'" style="width:4em;text-align:center"'+(b?" disabled":"")+' onchange="cdDyEnd('+i+',this.value)"><span>回戦まで</span><span class="small">または</span><select style="width:auto" onchange="cdDyBest('+i+',this.value)"><option value="">ベスト指定なし</option>'+[128,64,32,16,8,4,2,1].map(function(n){return'<option value="'+n+'"'+(b==n?" selected":"")+">"+(n==1?"優勝まで決定":"ベスト"+n+"まで決定")+"</option>"}).join("")+"</select>")+'</div><div class="row" style="align-items:center;margin-top:4px"><span class="small">コート名</span><input value="'+esc(cdClD(R,i).join(","))+'" onchange="cdDcl('+i+',this.value)"></div></div>'});
  return h+'<div class="row"><button onclick="cdDayMk()">＋ 日を追加</button></div>'}
 var cdUI4=trUI;trUI=function(){var h=cdUI4.apply(this,arguments),L=trL();if(!L)return h;
  var a='<h3>シードの位置（細かく調整）</h3>',i=h.indexOf(a);
@@ -793,24 +804,26 @@ var cdRs0=vRes;vRes=function(){var h=cdRs0.apply(this,arguments),c="";try{c=cdRe
 /* ===== 会場ごとの進行表（同じ会場の男子・女子などは1枚にまとめる）／「第◯試合の勝者」を実名に／表示設定 ===== */
 var cdGr0=cdGrids;
 cdGrids=function(e){var a=cdGr0(e);if(e.vx)Object.keys(e.vx).forEach(function(v){(e.vx[v]||[]).forEach(function(g){if(g&&g.rows&&g.rows.length)a.push(g)})});return a};
-function cdVns(e){var o=[],add=function(v){v=v||"";if(o.indexOf(v)<0)o.push(v)};add(e.vn);((e.tn&&e.tn.ls)||[]).forEach(function(R){if(R.cm&&Object.keys(R.cm).length)add(R.vn)});if(e.vx)Object.keys(e.vx).forEach(function(v){if((e.vx[v]||[]).some(Boolean))add(v)});return o}
+function cdVnOf(R,d){var v=R.dvn&&R.dvn[d];return v!=null&&v!==""?v:(R.vn||"")}
+function cdVns(e){var o=[],add=function(v){v=v||"";if(o.indexOf(v)<0)o.push(v)};add(e.vn);var nd=e.pds&&e.pds.length?e.pds.length:1;((e.tn&&e.tn.ls)||[]).forEach(function(R){if(R.cm&&Object.keys(R.cm).length)for(var d=0;d<nd;d++)add(cdVnOf(R,d))});if(e.vx)Object.keys(e.vx).forEach(function(v){if((e.vx[v]||[]).some(Boolean))add(v)});return o}
 function cdVnNm(v,i){return v||(i==0?"会場1":"（会場名なし）")}
+function cdInfo(z,R){var N=R.sheets?R.sheets.length:0;return{cat:R.nm,rdn:(N>1&&z.si!=null?(z.si==N?"上位ブロック ":(z.si+1)+"枚目 "):"")+cdRound(z.C.R,z.r)+(z.o.no?"（第"+z.o.no+"試合）":"")}}
 function cdBuildV(e,V,quiet){
  var gs=cdGrids(e),nd=e.pds&&e.pds.length?e.pds.length:1,codes=cdCodes(cdKinds(e)),cur=(e.tn&&e.tn.i)|0,mem=[];
- e.tn.ls.forEach(function(R,ti){if((R.vn||"")==V&&R.cm&&Object.keys(R.cm).length)mem.push({R:R,ti:ti})});
+ e.tn.ls.forEach(function(R,ti){if(R.cm&&Object.keys(R.cm).length)mem.push({R:R,ti:ti})});
  var old={};gs.forEach(function(g){g.rows.forEach(function(r){r.c.forEach(function(c){if(c.mk&&c.p)old[(c.ti!=null?c.ti:cur)+"|"+c.mk]=c.p})})});
  var days=[],d,names=[];
- for(d=0;d<nd;d++){var nm=[];mem.forEach(function(M){cdClD(M.R,d).forEach(function(n){if(nm.indexOf(n)<0)nm.push(n)})});names.push(nm);days.push({mo:0,mn:1e9,cells:{}})}
+ for(d=0;d<nd;d++){var nm=[];mem.forEach(function(M){if(cdVnOf(M.R,d)!=V)return;cdClD(M.R,d).forEach(function(n){if(nm.indexOf(n)<0)nm.push(n)})});names.push(nm);days.push({mo:0,mn:1e9,cells:{}})}
  mem.forEach(function(M){var R=M.R,ms=cdAllMs(e,R),rn=cdRn(ms,R),tot=Math.max.apply(null,rn.concat([1]));
-  ms.forEach(function(z,i){var m=R.cm[z.key];if(!m||!m.c||!m.o)return;var dd=cdDayOf(R,rn[i],nd,tot),D=days[dd],ns=m.n||1,q;
+  ms.forEach(function(z,i){var m=R.cm[z.key];if(!m||!m.c||!m.o)return;var dd=cdDayOf(R,rn[i],nd,tot),D=days[dd],ns=m.n||1,q;if(cdVnOf(R,dd)!=V)return;
    for(q=0;q<ns;q++){var sk=ns>1?z.key+"#"+q:z.key,ov=ns>1?R.cm[sk]:null,cn=ov&&ov.c?ov.c:m.c,oo=ov&&ov.o?ov.o:m.o+q,cj=names[dd].indexOf(cn);if(cj<0)continue;
     while(D.cells[oo+","+cj])oo++;
     D.cells[oo+","+cj]=Object.assign({},z,{sk:sk,sub:ns>1?q:null,ns:ns,ti:M.ti,R:R});D.mn=Math.min(D.mn,oo);D.mo=Math.max(D.mo,oo)}})});
- var active=(e.vn||"")==V,ttl=V?V:mem.map(function(M){return M.R.nm}).join("・");
+ var active=(e.vn||"")==V,ttl=V?V:mem.map(function(M){return M.R.nm}).filter(function(x,i,a){return a.indexOf(x)==i}).join("・");
  days.forEach(function(D,d){var cs=names[d],rows=[],o,j;
   if(D.mo>0)for(o=D.mn;o<=D.mo;o++){var r={l:String(o-D.mn+1),c:[]};
    for(j=0;j<cs.length;j++){var z=D.cells[o+","+j];
-    if(z){var c={t:cdSide(z.C,z.r,z.k,0)+" vs "+cdSide(z.C,z.r,z.k,1),mk:z.sk,ti:z.ti};
+    if(z){var c={t:cdSide(z.C,z.r,z.k,0)+" vs "+cdSide(z.C,z.r,z.k,1),mk:z.sk,ti:z.ti,cat:cdInfo(z,z.R).cat,rdn:cdInfo(z,z.R).rdn};
      if(z.sub!=null){c.cd=codes[z.sub]||"";c.sb=z.sub;var pl=(z.o.sa||0)+(z.o.sb||0);if(z.o.w!=null&&z.o.sa!=null&&pl<z.ns&&z.sub>=pl){c.t="BYE";c.by=1}}
      if(old[z.ti+"|"+z.sk])c.p=old[z.ti+"|"+z.sk];c.cn=cs[j];c.o=o;r.c.push(c)}
     else r.c.push({t:"",cn:cs[j],o:o})}
@@ -818,11 +831,13 @@ function cdBuildV(e,V,quiet){
   var g=rows.length?{cols:cs.slice(),rows:rows,t:ttl+(nd>1?" "+e.pds[d].n:"")+" 進行表",corner:"#",u:Date.now(),ft:1,v:V}:null;
   if(active){if(nd>1){e.pds[d].g=g;if(d==(e.pdi|0))e.pg=g||undefined}else e.pg=g||undefined}
   else{e.vx=e.vx||{};e.vx[V]=e.vx[V]||[];e.vx[V][d]=g}})}
+function cdBuildAll(e,quiet){cdVns(e).forEach(function(v){cdBuildV(e,v,quiet)})}
 cdBuild=function(quiet){var e=EVC(),L=trR();if(!e||!L||!L.cm)return;var gs=cdGrids(e);if(quiet&&!gs.some(function(g){return g.ft}))return;
  if(!quiet&&gs.length&&!gs.some(function(g){return g.ft})&&!confirm("今の進行表を、トーナメントのコート割り振りで作り直します。続けますか？"))return;
- cdBuildV(e,L.vn||"",quiet)};
-function cdVnSet(v){var e=EVC(),L=trR();if(!e||!L)return;var o=L.vn||"";v=String(v||"").trim().slice(0,30);if(v==o)return;L.vn=v;var has=cdGrids(e).some(function(g){return g.ft});
- if(has){if(L.cm&&Object.keys(L.cm).length){cdBuildV(e,v,true)}cdBuildV(e,o,true)}sv();render()}
+ cdBuildAll(e,quiet)};
+function cdVnSet(v,d){var e=EVC(),L=trR();if(!e||!L)return;v=String(v||"").trim().slice(0,30);var has=cdGrids(e).some(function(g){return g.ft}),old=cdVns(e);
+ if(d==null){if(v==(L.vn||""))return;L.vn=v}else{L.dvn=L.dvn||[];if(v==(L.dvn[d]||""))return;L.dvn[d]=v}
+ if(has){var all=old.concat(cdVns(e)).filter(function(x,i,a){return a.indexOf(x)==i});all.forEach(function(x){cdBuildV(e,x,true)})}sv();render()}
 function cdVenSw(v){var e=EVC(),cur=e.vn||"";if(!e||v==cur)return;e.vx=e.vx||{};var nd=e.pds&&e.pds.length?e.pds.length:1,pi=e.pdi|0,arr=[],d,tgt=e.vx[v]||[];
  for(d=0;d<nd;d++)arr[d]=e.pds&&e.pds.length?(d==pi?e.pg:e.pds[d].g)||null:e.pg||null;
  for(d=0;d<nd;d++){var g=tgt[d]||undefined;if(e.pds&&e.pds.length){e.pds[d].g=g||null;if(d==pi)e.pg=g}else e.pg=g}
@@ -837,13 +852,14 @@ var cdLvD=1,cdGr1=cdGrids;
 function cdLive(e){if(!e||!e.tn||!e.tn.ls)return;var memo={};
  cdGr1(e).forEach(function(g){if(!g.ft)return;g.rows.forEach(function(r){r.c.forEach(function(c){if(!c.mk||c.by)return;var ti=c.ti!=null?c.ti:(e.tn.i|0),R=e.tn.ls[ti];if(!R)return;
   if(!memo[ti]){var mm={};try{cdAllMs(e,R).forEach(function(z){mm[z.key]=z})}catch(x){}memo[ti]=mm}
-  var z=memo[ti][String(c.mk).split("#")[0]];if(z){var t=cdSide(z.C,z.r,z.k,0)+" vs "+cdSide(z.C,z.r,z.k,1);if(t!=c.t)c.t=t}})})})}
+  var z=memo[ti][String(c.mk).split("#")[0]];if(z){var t=cdSide(z.C,z.r,z.k,0)+" vs "+cdSide(z.C,z.r,z.k,1);if(t!=c.t)c.t=t;var f=cdInfo(z,R);c.cat=f.cat;c.rdn=f.rdn}})})})}
 cdGrids=function(e){if(cdLvD){cdLvD=0;try{cdLive(e)}catch(x){}}return cdGr1(e)};
 var cdSv9=sv;sv=function(){cdLvD=1;return cdSv9.apply(this,arguments)};
 var cdVP9=vPg;vPg=function(){var e=EVC();if(e){cdLvD=1;try{cdGrids(e)}catch(x){}}return cdVP9.apply(this,arguments)};
 /* 会場の設定（トーナメント画面）と会場の切り替え（進行表画面） */
 var cdUI9=trUI;trUI=function(){var h=cdUI9.apply(this,arguments),e=EVC(),L=trR();if(!L||!e)return h;var vs=cdVns(e).filter(Boolean);
  var x='<h3>会場</h3><div class="small">同じ会場なら、男子・女子など別のトーナメントでも同じ名前にします（進行表が1枚にまとまります）。会場が違うときは別の名前にします（進行表が会場ごとに分かれます）。空欄＝同じ会場。</div><input list="cdVnL" value="'+esc(L.vn||"")+'" placeholder="例: 本会場 / 体育館" onchange="cdVnSet(this.value)"><datalist id="cdVnL">'+vs.map(function(v){return'<option value="'+esc(v)+'">'}).join("")+"</datalist>";
+ if(e.pds&&e.pds.length>1)x+='<div class="small" style="margin-top:6px">日によって会場が変わるときは、日ごとに入れます（空欄＝上の会場と同じ）。</div>'+e.pds.map(function(dd,i){return'<div class="row" style="align-items:center;margin-top:4px"><span style="min-width:4.5em">'+esc(dd.n)+'</span><input list="cdVnL" value="'+esc((L.dvn&&L.dvn[i])||"")+'" placeholder="（'+esc(L.vn||"同じ")+'）" onchange="cdVnSet(this.value,'+i+')"></div>'}).join("");
  return h.indexOf("<h3>コートの割り振り</h3>")>=0?h.replace("<h3>コートの割り振り</h3>",x+"<h3>コートの割り振り</h3>"):h+x};
 var cdVP8=vPg;vPg=function(){var h=cdVP8.apply(this,arguments),e=EVC();if(!e)return h;var vs=cdVns(e);if(vs.length<2)return h;var cur=e.vn||"";
  var bar='<div class="ch" style="margin:0 0 8px">'+vs.map(function(v,i){return'<button class="'+(v==cur?"on":"")+'" onclick="cdVenSw(\''+esc(v).replace(/\\/g,"\\\\")+'\')">'+esc(cdVnNm(v,i))+"</button>"}).join("")+"</div>";
@@ -863,3 +879,5 @@ cdPgCards=function(e,g){var fin=cdPS.fin,ord=cdPS.ord;if(fin&&ord=="m")return cd
  else g.rows.forEach(function(r,ri){var any=false;var cc=r.c.map(function(c,ci){if(c&&String(c.t||"").trim()&&!(c.p&&c.p.x)&&(fin||!done(c))){any=true;return Object.assign({},c,{_o:[ri,ci]})}return{t:"",s:c.s}});if(any)rows.push({l:r.l,c:cc})});
  var g2=Object.assign({},g,{rows:rows,_src:g});var h=cdPC0(e,g2);
  return h};
+
+var cdDS0=cdDaySw;cdDaySw=function(i){cdDS0.apply(this,arguments);var e=EVC();if(!e||e.pg)return;var vs=cdVns(e),pi=e.pdi|0;for(var k=0;k<vs.length;k++){var g=e.vx&&e.vx[vs[k]]&&e.vx[vs[k]][pi];if(g&&g.rows&&g.rows.length){cdVenSw(vs[k]);return}}};
