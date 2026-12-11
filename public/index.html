@@ -3445,7 +3445,7 @@ function cdSlotsC(R,sh){var sn={};(sh.sn||[]).forEach(function(n){sn[n]=1});
  sl.forEach(function(v,i){if(v>=0&&sl[i^1]===-1){seed[v]="シード";pos.push(i)}});
  return{sl:sl,seed:seed,P:T,pos:pos}}
 function cdSlots(R,sh){return cdSlotsC(R,sh)}
-function cdSn(v){var L=trL();if(!L||!L._sh)return;var o=[],m;String(v).split(/[,、，\s]+/).forEach(function(t){if(!t)return;m=t.match(/^(\d+)[-〜~ー](\d+)$/);if(m){for(var k=+m[1];k<=+m[2]&&k<=2000;k++)o.push(k)}else if(+t>0)o.push(+t)});
+function cdSn(v){var L=trL();if(!L)return;if(!L._sh){var R0=trR();if(!R0)return;if(!R0.sheets){R0.sheets=cdMk(R0,1);R0.ures={};trShI=0;trS=null}L=trL();if(!L||!L._sh)return}var o=[],m;String(v).split(/[,、，\s]+/).forEach(function(t){if(!t)return;m=t.match(/^(\d+)[-〜~ー](\d+)$/);if(m){for(var k=+m[1];k<=+m[2]&&k<=2000;k++)o.push(k)}else if(+t>0)o.push(+t)});
  o=o.filter(function(n,i,a){return a.indexOf(n)==i}).sort(function(a,b){return a-b});if(o.length)L._sh.sn=o;else delete L._sh.sn;if(L._sh.sp)Object.keys(L._sh.sp).forEach(function(k){if(o.indexOf(+k)<0)delete L._sh.sp[k]});L._sh.res={};L._r.ures={};trS=null;sv();render()}
 function cdDayMk(){var e=EVC();if(!e.pds){e.pds=[{n:"1日目",g:e.pg||null}];e.pdi=0}else e.pds[e.pdi|0].g=e.pg||null;e.pds.push({n:(e.pds.length+1)+"日目",g:null});sv();render()}
 function cdDayNmI(i,v){var e=EVC();if(e.pds&&e.pds[i]){e.pds[i].n=v||"日";sv();render()}}
@@ -3472,8 +3472,8 @@ function cdDyUI(){var e=EVC(),R=trR(),h='<h3>日程（何日目に何回戦ま�
 var cdUI4=trUI;trUI=function(){var h=cdUI4.apply(this,arguments),L=trL();if(!L)return h;
  var a='<h3>シードの位置（細かく調整）</h3>',i=h.indexOf(a);
  if(i>=0){var n,b='<h3>出場者（名前と所属は別々に）</h3>',j=h.indexOf(b);
-  var sn=L._sh?'<h3>シードのエントリー番号（この枚）</h3><div class="small">シードにするエントリー番号を入れます（例 1,36,10-12）。シードの次の2ペアが1回戦を戦い、その勝者とシードが当たります。空欄なら自動で左右対称に置きます。</div><input value="'+esc((L._sh.sn||[]).join(","))+'" placeholder="例: 1, 36" onchange="cdSn(this.value)">'+cdSpUI(L):'<h3>シード</h3><div class="small">エントリー番号でシードを指定するには、「左右の範囲を指定する」を押してください。</div>';
-  h=h.slice(0,i)+sn+'<details><summary class="small">シードの位置を枠の番号で調整</summary>'+h.slice(i+a.length,j)+"</details>"+h.slice(j)}
+  var sh0=L._sh,sn='<h3>シード（エントリー番号で指定）</h3><div class="small">シードにするエントリー番号を入れます（例 1,36,10-12）。シードの次の2ペアが1回戦を戦い、その勝者とシードが当たります。空欄なら自動で左右対称に置きます。</div><input value="'+esc(((sh0&&sh0.sn)||[]).join(","))+'" placeholder="例: 1, 36" onchange="cdSn(this.value)">'+cdSpUI(L);
+  h=h.slice(0,i)+sn+h.slice(j)}
  return h.replace('<h3>コートの割り振り</h3>',cdDyUI()+'<h3>コートの割り振り</h3>')};
 
 /* ---- 同じ名前（◯日目だけ違う）で同じ年度のイベントは、ドロー・リーグ表・進行表を共有する ---- */
