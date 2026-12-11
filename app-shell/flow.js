@@ -642,11 +642,17 @@ function cdSlotsC(R,sh){var sn={};(sh.sn||[]).forEach(function(n){sn[n]=1});
   var order=[],seen={};cdPrio(Pp).forEach(function(z){var un=z[0]>>2;if(un<U&&!seen[un]){seen[un]=1;order.push({u:un,o:(z[0]&2)?1:0})}});
   var rv=[];for(i=0;i<U;i++)if(!seen[i])rv.push(i);rv.sort(function(a,b){return trRev(a,U)-trRev(b,U)});rv.forEach(function(un){order.push({u:un,o:un<U/2?0:1})});
   if(n-2*U>U){for(i=0;i<U;i++)sz[i]=3;var ex=n-3*U;order.forEach(function(z,j){if(j<ex)sz[z.u]=4});
-    /* シードは、BYEのある（3人の）ブロックへ入れる。入りきらないシードは普通の出場者にする */
-    var a1=sh[h?"r":"l"][0],c3=[],cm=[],cc=0,k3;for(i=0;i<U;i++){cm[i]=cc;cc+=sz[i];if(sz[i]==3)c3.push(i)}
-    ss.sort(function(x,y){return x-y});
-    while(ss.length>c3.length)u.push(ss.pop());u.sort(function(x,y){return x-y});
-    ss.forEach(function(sv,qj){var bi=-1,bd=1e9,left=ss.length-qj-1;c3.forEach(function(q,ci){if(take[q]!=null||c3.length-ci-1<left)return;var d=Math.abs(cm[q]+1.5-(sv-a1));if(d<bd){bd=d;bi=q}});if(bi>=0){take[bi]=sv;ori[bi]=(sv-a1-cm[bi])>=1?1:0}else u.push(sv)});
+    /* シードは、エントリー番号の順に並べたとき実際に来る位置（BYEのある3人ブロックの端）へ置く */
+    var a1=sh[h?"r":"l"][0],nb=4*U-n,su=[],cm=[],cc=0,sj=0;
+    ss.sort(function(x,y){return x-y});while(ss.length>nb)u.push(ss.pop());
+    for(i=0;i<U;i++)sz[i]=4;
+    ss.forEach(function(sv,qj){var t=sv-a1,left=ss.length-qj-1,bi=-1,bo=0,be=1e9,o,q,lo=su.length?su[su.length-1]+1:0;
+     for(o=0;o<2;o++){for(q=lo;q<=U-1-left;q++){var er=Math.abs(4*q-qj+(o?2:0)-t);if(er<be){be=er;bi=q;bo=o}}}
+     if(bi>=0){su.push(bi);sz[bi]=3;take[bi]=sv;ori[bi]=bo}});
+    var ne=nb-su.length,lastS=su.length?su[su.length-1]:-1,cand=order.filter(function(z){return z.u>lastS&&take[z.u]==null}).concat(order.filter(function(z){return z.u<=lastS&&take[z.u]==null}));
+    cand.forEach(function(z,j){if(j<ne)sz[z.u]=3});
+    for(i=0;i<U;i++){cm[i]=cc;cc+=sz[i]}
+    Object.keys(take).forEach(function(q){q=+q;ori[q]=(take[q]-a1-cm[q])>=1?1:0});
     u.sort(function(x,y){return x-y})}
   else if(K>0){var j,a0=sh[h?"r":"l"][0],pu=ss.map(function(sv){return Math.max(0,Math.min(U-1,Math.floor((sv-a0+0.5)/n*U)))}),it,cum=[],ex=[],
     fix=function(){for(j=1;j<pu.length;j++)if(pu[j]<=pu[j-1])pu[j]=pu[j-1]+1;if(pu.length&&pu[pu.length-1]>=U){pu[pu.length-1]=U-1;for(j=pu.length-2;j>=0;j--)if(pu[j]>=pu[j+1])pu[j]=pu[j+1]-1}},
