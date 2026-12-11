@@ -3411,11 +3411,20 @@ function cdSlotsC(R,sh){var sn={};(sh.sn||[]).forEach(function(n){sn[n]=1});
   for(i=0;i<U;i++)sz.push(0);
   var e0=n-2*U,K=Math.max(ss.length,e0,0);K=Math.min(K,U,Math.floor(n/3));
   while(ss.length>K)u.push(ss.pop());u.sort(function(a,b){return a-b});
+  var sp={},used={};Object.keys(sh.sp||{}).forEach(function(k){var q=sh.sp[k];k=+k;if(ss.indexOf(k)>=0&&q&&q[0]!=q[1]&&u.indexOf(q[0])>=0&&u.indexOf(q[1])>=0&&!used[q[0]]&&!used[q[1]]){sp[k]=[q[0],q[1]];used[q[0]]=used[q[1]]=1}});
+  u=u.filter(function(x){return!used[x]});
   var order=[],seen={};cdPrio(Pp).forEach(function(z){var un=z[0]>>2;if(un<U&&!seen[un]){seen[un]=1;order.push({u:un,o:(z[0]&2)?1:0})}});
   var rv=[];for(i=0;i<U;i++)if(!seen[i])rv.push(i);rv.sort(function(a,b){return trRev(a,U)-trRev(b,U)});rv.forEach(function(un){order.push({u:un,o:un<U/2?0:1})});
   if(n-2*U>U){for(i=0;i<U;i++)sz[i]=3;var ex=n-3*U;order.forEach(function(z,j){if(j<ex)sz[z.u]=4})}
-  else if(K>0){var j;for(j=0;j<K;j++){var z=order[j];sz[z.u]=3;ori[z.u]=z.o;take[z.u]=ss[j]}
-   var r=n-3*K,fr=[];for(i=0;i<U;i++)if(!sz[i])fr.push(i);fr.sort(function(a,b){return trRev(a,U)-trRev(b,U)});var x=Math.floor(r/2),y=r%2;fr.forEach(function(un,q){sz[un]=q<x?2:(q==x&&y?1:0)})}
+  else if(K>0){var j,a0=sh[h?"r":"l"][0],pu=ss.map(function(sv){return Math.max(0,Math.min(U-1,Math.floor((sv-a0+0.5)/n*U)))}),it,cum=[],ex=[],
+    fix=function(){for(j=1;j<pu.length;j++)if(pu[j]<=pu[j-1])pu[j]=pu[j-1]+1;if(pu.length&&pu[pu.length-1]>=U){pu[pu.length-1]=U-1;for(j=pu.length-2;j>=0;j--)if(pu[j]>=pu[j+1])pu[j]=pu[j+1]-1}},
+    layout=function(){var isS={},fr=[],r=n-3*K,x=Math.floor(r/2),y=r%2,c=0;pu.concat(ex.map(function(z){return z.u})).forEach(function(q){isS[q]=1});for(i=0;i<U;i++){sz[i]=isS[i]?3:0;if(!isS[i])fr.push(i)}
+     fr.sort(function(p1,p2){return trRev(p1,U)-trRev(p2,U)});fr.forEach(function(un,q){sz[un]=q<x?2:(q==x&&y?1:0)});for(i=0;i<U;i++){cum[i]=c;c+=sz[i]}};
+   fix();order.forEach(function(z){if(pu.length+ex.length<K&&pu.indexOf(z.u)<0)ex.push(z)});
+   for(it=0;it<6;it++){layout();var np=ss.map(function(sv,qj){var t=sv-a0,k2;for(k2=0;k2<U;k2++)if(cum[k2]<=t&&t<cum[k2]+sz[k2])return k2;return pu[qj]}),old=pu.join();pu=np;fix();if(pu.some(function(q){return ex.some(function(z){return z.u==q})})){pu=old.split(",").map(Number);break}if(pu.join()==old)break}
+   layout();
+   for(j=0;j<pu.length;j++){take[pu[j]]=ss[j];ori[pu[j]]=(ss[j]-a0-cum[pu[j]])>=1?1:0}
+   ex.forEach(function(z){sz[z.u]=3;ori[z.u]=z.o})}
   else{var all=[];for(i=0;i<U;i++)all.push(i);all.sort(function(a,b){return trRev(a,U)-trRev(b,U)});var x2=Math.floor(n/2),y2=n%2;all.forEach(function(un,q){sz[un]=q<x2?2:(q==x2&&y2?1:0)})}
   var nT=sh[h?"rt":"lt"];
   if(nT!=null&&nT>=0&&nT<=n){var dl=nT,tp=0;for(i=0;i<U;i++)if(i<U/2)tp+=sz[i];dl=nT-tp;
@@ -3427,7 +3436,7 @@ function cdSlotsC(R,sh){var sn={};(sh.sn||[]).forEach(function(n){sn[n]=1});
    if(c==0)pr=[[-1,-1],[-1,-1]];
    else if(c==1)pr=up?[[-1,-1],[nx(),-1]]:[[nx(),-1],[-1,-1]];
    else if(c==2)pr=up?[[-1,-1],M()]:[M(),[-1,-1]];
-   else if(c==3){var first=(ori[i]!=null?ori[i]:up)?1:0;if(first){var m1=M(),s1=S!=null?S:nx();pr=[m1,Sp(s1)]}else{var s2=S!=null?S:nx(),m2=M();pr=[Sp(s2),m2]}}
+   else if(c==3){var first=(ori[i]!=null?ori[i]:up)?1:0;var Mp=function(){return S!=null&&sp[S]?[sp[S][0],sp[S][1]]:M()};if(first){var m1=Mp(),s1=S!=null?S:nx();pr=[m1,Sp(s1)]}else{var s2=S!=null?S:nx(),m2=Mp();pr=[Sp(s2),m2]}}
    else pr=[M(),M()];
    if(Q==1)pr=[pr[0]];
    pr.forEach(function(p){[p[0],p[1]].forEach(function(v){sl.push(v>0?v-1:-1)})})}
@@ -3437,7 +3446,7 @@ function cdSlotsC(R,sh){var sn={};(sh.sn||[]).forEach(function(n){sn[n]=1});
  return{sl:sl,seed:seed,P:T,pos:pos}}
 function cdSlots(R,sh){return cdSlotsC(R,sh)}
 function cdSn(v){var L=trL();if(!L||!L._sh)return;var o=[],m;String(v).split(/[,、，\s]+/).forEach(function(t){if(!t)return;m=t.match(/^(\d+)[-〜~ー](\d+)$/);if(m){for(var k=+m[1];k<=+m[2]&&k<=2000;k++)o.push(k)}else if(+t>0)o.push(+t)});
- o=o.filter(function(n,i,a){return a.indexOf(n)==i}).sort(function(a,b){return a-b});if(o.length)L._sh.sn=o;else delete L._sh.sn;L._sh.res={};L._r.ures={};trS=null;sv();render()}
+ o=o.filter(function(n,i,a){return a.indexOf(n)==i}).sort(function(a,b){return a-b});if(o.length)L._sh.sn=o;else delete L._sh.sn;if(L._sh.sp)Object.keys(L._sh.sp).forEach(function(k){if(o.indexOf(+k)<0)delete L._sh.sp[k]});L._sh.res={};L._r.ures={};trS=null;sv();render()}
 function cdDayMk(){var e=EVC();if(!e.pds){e.pds=[{n:"1日目",g:e.pg||null}];e.pdi=0}else e.pds[e.pdi|0].g=e.pg||null;e.pds.push({n:(e.pds.length+1)+"日目",g:null});sv();render()}
 function cdDayNmI(i,v){var e=EVC();if(e.pds&&e.pds[i]){e.pds[i].n=v||"日";sv();render()}}
 function cdDyEnd(i,v){var R=trR();R.dy=R.dy||[];R.dy[i]=Math.max(1,Math.round(+v)||1);cdBuild(true);sv();render()}
@@ -3463,7 +3472,7 @@ function cdDyUI(){var e=EVC(),R=trR(),h='<h3>日程（何日目に何回戦ま�
 var cdUI4=trUI;trUI=function(){var h=cdUI4.apply(this,arguments),L=trL();if(!L)return h;
  var a='<h3>シードの位置（細かく調整）</h3>',i=h.indexOf(a);
  if(i>=0){var n,b='<h3>出場者（名前と所属は別々に）</h3>',j=h.indexOf(b);
-  var sn=L._sh?'<h3>シードのエントリー番号（この枚）</h3><div class="small">シードにするエントリー番号を入れます（例 1,36,10-12）。シードの次の2ペアが1回戦を戦い、その勝者とシードが当たります。空欄なら自動で左右対称に置きます。</div><input value="'+esc((L._sh.sn||[]).join(","))+'" placeholder="例: 1, 36" onchange="cdSn(this.value)">':'<h3>シード</h3><div class="small">エントリー番号でシードを指定するには、「左右の範囲を指定する」を押してください。</div>';
+  var sn=L._sh?'<h3>シードのエントリー番号（この枚）</h3><div class="small">シードにするエントリー番号を入れます（例 1,36,10-12）。シードの次の2ペアが1回戦を戦い、その勝者とシードが当たります。空欄なら自動で左右対称に置きます。</div><input value="'+esc((L._sh.sn||[]).join(","))+'" placeholder="例: 1, 36" onchange="cdSn(this.value)">'+cdSpUI(L):'<h3>シード</h3><div class="small">エントリー番号でシードを指定するには、「左右の範囲を指定する」を押してください。</div>';
   h=h.slice(0,i)+sn+'<details><summary class="small">シードの位置を枠の番号で調整</summary>'+h.slice(i+a.length,j)+"</details>"+h.slice(j)}
  return h.replace('<h3>コートの割り振り</h3>',cdDyUI()+'<h3>コートの割り振り</h3>')};
 
@@ -3655,6 +3664,146 @@ cdPgCards=function(e,g){var fin=cdPS.fin,ord=cdPS.ord;if(fin&&ord=="m")return cd
  return h};
 
 var cdDS0=cdDaySw;cdDaySw=function(i){cdDS0.apply(this,arguments);var e=EVC();if(!e||e.pg)return;var vs=cdVns(e),pi=e.pdi|0;for(var k=0;k<vs.length;k++){var g=e.vx&&e.vx[vs[k]]&&e.vx[vs[k]][pi];if(g&&g.rows&&g.rows.length){cdVenSw(vs[k]);return}}};
+
+/* シードごとの「1回戦で戦う2ペア」を細かく指定 */
+function cdSpDef(R,sh,seed){try{var S=cdSlots(R,sh),p=S.sl.indexOf(seed-1);if(p<0)return[0,0];var b=(p>>2)<<2,o=(p&2)?0:2,a=S.sl[b+o],c=S.sl[b+o+1];return[a>=0?a+1:0,c>=0?c+1:0]}catch(x){return[0,0]}}
+function cdSpUI(L){var sh=L._sh,R=L._r;if(!sh||!sh.sn||!sh.sn.length)return"";var I='type="number" inputmode="numeric" style="width:4.2em;text-align:center;margin:0;padding:6px"';
+ return'<details style="margin-top:6px"><summary class="small">シードと戦う1回戦の2ペアを細かく指定（空欄＝自動）</summary>'+sh.sn.map(function(n){var d=cdSpDef(R,sh,n),q=(sh.sp&&sh.sp[n])||[];
+  return'<div class="row" style="align-items:center;margin-top:4px"><span style="min-width:5em">'+n+'番シード</span><span class="small">1回戦</span><input '+I+' value="'+(q[0]||"")+'" placeholder="'+(d[0]||"")+'" onchange="cdSp('+n+',0,this.value)"><span>と</span><input '+I+' value="'+(q[1]||"")+'" placeholder="'+(d[1]||"")+'" onchange="cdSp('+n+',1,this.value)"><span class="small">の勝者と対戦</span></div>'}).join("")+"</details>"}
+function cdSp(seed,i,v){var L=trL();if(!L||!L._sh)return;var sh=L._sh;sh.sp=sh.sp||{};var d=cdSpDef(L._r,sh,seed),q=sh.sp[seed]||[0,0];q=[q[0]||0,q[1]||0];q[i]=Math.round(+v)||0;
+ if(!q[0]&&!q[1])delete sh.sp[seed];else{if(!q[0])q[0]=d[0];if(!q[1])q[1]=d[1];sh.sp[seed]=q}sh.res={};L._r.ures={};trS=null;sv();render()}
+
+/* ===== 進行表カード：点数入力・スタッツが入っている試合は、タップで詳細（スコア履歴・アナリティクス）を表示 ===== */
+var cdDet=null;
+function cdNmSet(x){return String(x||"").split(/[\/／・]/).map(function(s){return s.replace(/\s/g,"")}).filter(Boolean).sort().join("|")}
+function cdMatchFor(e,c){if(!c||c.cd||c.by||!c.t)return null;var tm=pgTeams(c.t);if(tm.length<2||cdPh(tm[0])||cdPh(tm[1]))return null;var s0=cdNmSet(tm[0]),s1=cdNmSet(tm[1]),best=null;
+ db.ms.forEach(function(m){if(m.ro||!m.log||!m.log.length||!evIn(m,e.id))return;var a=cdNmSet(m.a.join("/")),b=cdNmSet(m.b.join("/")),sw=a==s1&&b==s0;
+  if((a==s0&&b==s1)||sw){if(!best||(m.d||0)>(best.m.d||0))best={m:m,sw:sw}}});return best}
+/* 点数入力中の試合は、枠も「進行中」にしてスコアを反映（終了したら終了に） */
+function cdLiveP(e){var ch=false;cdGr1(e).forEach(function(g){g.rows.forEach(function(r){r.c.forEach(function(c){var L=cdMatchFor(e,c);if(!L)return;var C=calc(L.m),p=c.p=c.p||{s:0,a:"",b:"",w:"",m:""},ga=L.sw?C.g[1]:C.g[0],gb=L.sw?C.g[0]:C.g[1],s=C.over?2:1;
+  if(p.s==2&&!C.over&&p.lk!=L.m.id)return;var w=C.over?((C.over==1)!=L.sw?"a":"b"):"";
+  if(p.s!=s||p.a!==ga||p.b!==gb||p.lk!=L.m.id||p.w!==w){p.s=s;p.a=ga;p.b=gb;p.lk=L.m.id;p.w=w;ch=true;g.u=Date.now()}})})});
+ return ch}
+var cdLP9=cdLive;cdLive=function(e){cdLP9(e);if(cdLiveP(e)){var f=cdLvD;sv();cdLvD=f}};
+var cdPk0=pgPick;pgPick=function(ri,ci){var e=EVC(),g=e&&pgG(e),c=g&&g.rows[ri]&&g.rows[ri].c[ci],L=c&&cdMatchFor(e,c);if(L){cdDet={ri:ri,ci:ci,an:false};render();return}return cdPk0.apply(this,arguments)};
+function cdDetClose(){cdDet=null;render()}
+function cdDetInput(){var d=cdDet;cdDet=null;if(d)pgSel=d.ri+","+d.ci;render()}
+function cdDetAn(){if(cdDet){cdDet.an=!cdDet.an;render()}}
+function cdPct(a,b){return b?a+"/"+b+" ("+Math.round(a*100/b)+"%)":"-"}
+function cdStat(m,C){var P=C.pts,o=[0,1].map(function(t){var sv=P.filter(function(x){return x.st==t}),rc=P.filter(function(x){return x.st!=t}),
+   gm=C.gl.map(function(g){return{f:P[g.a],w:g.w}}),bk=gm.filter(function(x){return x.f.st!=t}),ky=gm.filter(function(x){return x.f.fin||x.f.bg[0]==x.f.bg[1]});
+  return{sp:cdPct(sv.filter(function(x){return x.wt==t}).length,sv.length),rp:cdPct(rc.filter(function(x){return x.wt==t}).length,rc.length),
+   kg:cdPct(ky.filter(function(x){return x.w==t}).length,ky.length),bg:cdPct(bk.filter(function(x){return x.w==t}).length,bk.length)}});return o}
+function cdDetHtml(e){var d=cdDet,g=d&&pgG(e),c=g&&g.rows[d.ri]&&g.rows[d.ri].c[d.ci],L=c&&cdMatchFor(e,c);if(!L){cdDet=null;return""}
+ var m=L.m,C=calc(m),nm=m.a.concat(m.b),over=!!C.over,A=m.a.join("\n"),B=m.b.join("\n"),dt=m.d?new Date(m.d):null,
+  tbl=function(rows){return'<table style="width:100%;border-collapse:collapse;font-size:14px">'+rows+"</table>"},
+  th='style="padding:6px;font-size:11px;color:#777;font-weight:600;text-align:center;border-bottom:1px solid #e3e3e3"',
+  html='<div onclick="if(event.target==this)cdDetClose()" style="position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:14px 10px;overflow:auto"><div style="background:#f6f6f6;color:#222;border-radius:18px;width:100%;max-width:560px;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.4)">';
+ html+='<div style="display:flex;justify-content:space-between;align-items:center"><b style="border-left:4px solid #222;padding-left:8px">試合結果</b><button onclick="cdDetClose()" style="border-radius:50%;width:34px;height:34px;padding:0">✕</button></div>';
+ html+='<div style="background:#3a3a44;color:#fff;border-radius:14px 14px 0 0;margin-top:10px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center"><div><b style="font-size:16px">'+esc(c.cat||"")+'</b><br><span style="font-size:13px">'+esc(c.rdn||"")+'</span></div><span style="background:'+(over?"#888":"#e0a020")+';border-radius:8px;padding:3px 10px;font-size:12px;font-weight:700">'+(over?"終了":"進行中")+"</span></div>";
+ html+='<div style="background:#fff;border-radius:0 0 14px 14px;padding:6px 10px 10px"><div style="display:flex;font-size:11px;color:#777;padding:4px 6px"><span style="flex:1">名前</span><span>ゲーム</span></div>';
+ [[m.a,C.g[0],m.sb?"":""],[m.b,C.g[1],m.sb||""]].forEach(function(r,i){html+='<div style="display:flex;align-items:center;padding:8px 6px;border-top:1px solid #eee"><div style="flex:1;line-height:1.5"><b>'+esc(r[0].join("／"))+"</b>"+(r[2]?'<br><span style="font-size:11px;color:#777">'+esc(r[2])+"</span>":"")+'</div><b style="font-size:24px;'+(over&&C.over==i+1?"color:#c33":"")+'">'+r[1]+"</b></div>"});
+ html+='<div style="text-align:right;font-size:11px;color:#777;margin-top:4px">'+(dt?(dt.getMonth()+1)+"/"+dt.getDate()+" ":"")+(m.c?"コート"+m.c:"")+(!over?" ／ 現在 "+ptx(C,0)+"-"+ptx(C,1)+"（リアルタイム更新）":"")+"</div></div>";
+ html+='<div style="margin:14px 0 6px"><b style="border-left:4px solid #222;padding-left:8px">スコア履歴</b></div>';
+ var gl=C.gl.slice(),cur=C.pts.filter(function(x){return x.gi==C.gi}).length;if(cur&&!over)gl.push({a:C.pts.length-cur,b:C.pts.length-1,cur:1});
+ gl.forEach(function(G,gi){var rows="",ps=C.pts.slice(G.a,G.b+1),endA=G.cur?null:G.w,gA=ps.length?ps[0].bg[0]:0,gB=ps.length?ps[0].bg[1]:0,last=ps[ps.length-1],fa=gA+(!G.cur&&G.w==0?1:0),fb=gB+(!G.cur&&G.w==1?1:0);
+  ps.forEach(function(x,i){var aw=x.wt==0,sa=x.bp[0]+(aw?1:0),sb_=x.bp[1]+(aw?0:1),end=!G.cur&&i==ps.length-1;
+   rows+='<tr><td style="padding:8px;text-align:center;color:#777;width:8%">'+(i+1)+'</td><td style="padding:8px;text-align:center;font-weight:700;background:'+(aw?"#dde8ec":"transparent")+';color:'+(aw?"#2a7a8a":"#333")+'">'+(end&&aw?"G":sa)+'</td><td style="padding:8px;text-align:center;font-weight:700;background:'+(!aw?"#fbe3e6":"transparent")+';color:'+(!aw?"#d04a58":"#333")+'">'+(end&&!aw?"G":sb_)+'</td><td style="padding:6px 8px;font-size:12px;line-height:1.35">'+esc(nm[x.sp]||"")+"</td></tr>"});
+  html+='<div style="background:#3a3a44;color:#fff;border-radius:12px 12px 0 0;padding:8px 14px;display:flex;justify-content:space-between;margin-top:10px"><b>第'+(gi+1)+'ゲーム'+(G.cur?"（進行中）":"")+"</b><b>"+fa+"-"+fb+"</b></div>"+'<div style="background:#fff;border-radius:0 0 12px 12px;overflow:hidden">'+tbl('<tr><th '+th+'>#</th><th '+th+">"+esc(m.a.join("/"))+"</th><th "+th+">"+esc(m.b.join("/"))+"</th><th "+th+">サーバー</th></tr>"+rows)+"</div>"});
+ if(!gl.length)html+='<div class="small" style="padding:10px">まだポイントが入っていません。</div>';
+ html+='<div style="text-align:center;margin:14px 0 4px"><button class="on" onclick="cdDetAn()" style="border-radius:20px;padding:10px 20px">'+(d.an?"アナリティクスを閉じる":"アナリティクスはこちら →")+'</button> <button onclick="cdDetInput()" style="border-radius:20px;padding:10px 16px">この枠を直接入力</button></div>';
+ if(d.an)html+=cdAnHtml(m,C);
+ return html+"</div></div>"}
+function cdAnHtml(m,C){var S=cdStat(m,C),P=C.pts,nm=m.a.concat(m.b),h='<div style="margin-top:10px"><b style="border-left:4px solid #222;padding-left:8px">統計データ</b></div><div style="background:#fff;border-radius:12px;padding:10px;margin-top:8px"><div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px"><span>'+esc(m.a.join("／"))+"</span><span>"+esc(m.b.join("／"))+"</span></div>";
+ [["サーブポイント獲得率","sp"],["レシーブポイント獲得率","rp"],["キーゲーム獲得率","kg"],["ブレークゲーム獲得率","bg"]].forEach(function(r){h+='<div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #eee;padding:8px 0;font-size:14px"><span>'+S[0][r[1]]+'</span><span style="font-size:11px;color:#666;text-align:center;line-height:1.3">'+r[0]+"</span><span>"+S[1][r[1]]+"</span></div>"});
+ h+='<div class="small" style="margin-top:4px">キーゲーム＝ゲームカウントが同点（またはファイナル）で始まったゲーム／ブレークゲーム＝相手サーバーのゲーム</div></div>';
+ h+='<div style="margin-top:12px"><b style="border-left:4px solid #222;padding-left:8px">選手別スタッツ</b></div><div style="background:#fff;border-radius:12px;padding:6px 10px;margin-top:8px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><tr><th style="text-align:left;padding:6px;color:#777;font-size:11px">選手</th><th style="padding:6px;color:#777;font-size:11px">決定</th><th style="padding:6px;color:#777;font-size:11px">ミス</th><th style="padding:6px;color:#777;font-size:11px">ダブルフォールト</th><th style="padding:6px;color:#777;font-size:11px">サーブ</th></tr>';
+ [0,1,2,3].forEach(function(i){var mine=P.filter(function(x){return x.pl==i}),w=mine.filter(function(x){return x.k=="w"}).length,er=mine.filter(function(x){return x.k=="e"}).length,df=mine.filter(function(x){return x.m=="ダブルフォールト"}).length,sv=P.filter(function(x){return x.sp==i}).length;
+  h+='<tr style="border-top:1px solid #eee"><td style="padding:7px 6px">'+esc(nm[i]||"")+'</td><td style="text-align:center">'+w+'</td><td style="text-align:center">'+er+'</td><td style="text-align:center">'+df+'</td><td style="text-align:center">'+sv+"</td></tr>"});
+ h+="</table></div>";
+ /* 合計ポイント推移 */
+ var W=520,H=170,n=P.length,df=[0],i,mx=1;for(i=0;i<n;i++){df.push(df[i]+(P[i].wt==0?1:-1));mx=Math.max(mx,Math.abs(df[i+1]))}
+ var X=function(k){return 30+(W-40)*k/Math.max(1,n)},Y=function(v){return H/2-(H/2-14)*v/mx},pts="",dots="";
+ for(i=0;i<=n;i++){pts+=(i?" ":"")+X(i)+","+Y(df[i]);if(i)dots+='<circle cx="'+X(i)+'" cy="'+Y(df[i])+'" r="3" fill="'+(P[i-1].wt==0?"#2a7a8a":"#d04a58")+'"/>'}
+ var gb="";C.gl.forEach(function(g){gb+='<line x1="'+X(g.b+1)+'" x2="'+X(g.b+1)+'" y1="6" y2="'+(H-6)+'" stroke="#ccc" stroke-dasharray="3 3"/>'});
+ h+='<div style="margin-top:12px"><b style="border-left:4px solid #222;padding-left:8px">合計ポイント推移</b></div><div style="background:#fff;border-radius:12px;padding:8px;margin-top:8px"><svg viewBox="0 0 '+W+" "+H+'" style="width:100%;height:auto"><line x1="30" x2="'+(W-10)+'" y1="'+H/2+'" y2="'+H/2+'" stroke="#999"/>'+gb+'<polyline points="'+pts+'" fill="none" stroke="#bbb" stroke-width="1.5"/>'+dots+'<text x="4" y="14" font-size="10" fill="#2a7a8a">上＝'+esc(m.a.join("/"))+'が優勢</text><text x="4" y="'+(H-4)+'" font-size="10" fill="#d04a58">下＝'+esc(m.b.join("/"))+'が優勢</text></svg><div class="small">全'+n+'ポイント（点線はゲームの区切り）</div></div>';
+ return h}
+var cdVP7=vPg;vPg=function(){var h=cdVP7.apply(this,arguments),e=EVC();if(!e||!cdDet)return h;return h+cdDetHtml(e)};
+
+/* ===== 他チームとのイベント共有（ドロー・リーグ・進行表を共同で使う。スタッツは共有しない） ===== */
+var cdCo={open:false,data:null,msg:"",busy:false,sel:{}},cdCoBz={},cdCoPend=false;
+function cdClone(x){return JSON.parse(JSON.stringify(x==null?null:x))}
+function cdCoGet(e){var nd=e.pds&&e.pds.length?e.pds.length:1,pi=e.pdi|0,cur=e.vn||"",vg={},d,act=[];
+ for(d=0;d<nd;d++)act.push(e.pds&&e.pds.length?((d==pi?e.pg:e.pds[d].g)||null):(e.pg||null));
+ vg[cur]=act;if(e.vx)Object.keys(e.vx).forEach(function(v){if(v!==cur&&(e.vx[v]||[]).some(Boolean))vg[v]=e.vx[v]});
+ return cdClone({nm:e.name,date:e.date,place:e.place,dn:e.pds&&e.pds.length?e.pds.map(function(x){return x.n}):null,tn:e.tn||null,lg:e.lg||null,vg:vg})}
+function cdCoSet(e,doc){e.tm=true;if(doc.tn)e.tn=cdClone(doc.tn);else delete e.tn;if(doc.lg)e.lg=cdClone(doc.lg);else delete e.lg;
+ var vg=cdClone(doc.vg)||{},ks=Object.keys(vg),cur=e.vn||"";if(!(cur in vg))cur=ks.length?ks[0]:"";e.vn=cur;var act=vg[cur]||[];delete vg[cur];e.vx=ks.length>1?vg:undefined;if(!e.vx)delete e.vx;
+ if(doc.dn&&doc.dn.length){var pi=Math.min(e.pdi|0,doc.dn.length-1);e.pds=doc.dn.map(function(n,i){return{n:n,g:act[i]||null}});e.pdi=pi;e.pg=act[pi]||undefined}
+ else{delete e.pds;delete e.pdi;e.pg=act[0]||undefined}
+ if(!e.pg)delete e.pg}
+function cdDf(a,b,p,o){if(a===b)return;var ta=typeof a,tb=typeof b,k,i;
+ if(a&&b&&ta=="object"&&tb=="object"&&Array.isArray(a)==Array.isArray(b)){
+  if(Array.isArray(a)){if(a.length==b.length){for(i=0;i<a.length;i++)cdDf(a[i],b[i],p.concat(i),o);return}o.push({p:p,v:b});return}
+  for(k in b){if(!(k in a))o.push({p:p.concat(k),v:b[k]});else cdDf(a[k],b[k],p.concat(k),o)}for(k in a)if(!(k in b))o.push({p:p.concat(k),d:1});return}
+ o.push({p:p,v:b})}
+function cdCoAp(doc,ops){ops.forEach(function(op){if(!op.p.length){doc=op.v;return}var cur=doc,i;for(i=0;i<op.p.length-1;i++){var s=op.p[i];if(cur[s]===null||typeof cur[s]!=="object")cur[s]=typeof op.p[i+1]=="number"?[]:{};cur=cur[s]}var l=op.p[op.p.length-1];if(op.d){if(Array.isArray(cur))cur[l]=null;else delete cur[l]}else cur[l]=op.v});return doc}
+function cdCoBaseGet(sid){try{return JSON.parse(localStorage.getItem(KP+"coB:"+sid)||"null")}catch(x){return null}}
+function cdCoBaseSet(sid,d){try{localStorage.setItem(KP+"coB:"+sid,JSON.stringify(d))}catch(x){}}
+function cdCoRender(){var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){cdCoPend=true;return}cdCoPend=false;render()}
+document.addEventListener("focusout",function(){if(cdCoPend)setTimeout(function(){var a=document.activeElement;if(cdCoPend&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))cdCoRender()},200)});
+function cdCoSync(e){var c=e.co;if(!c||cdCoBz[c.sid]||(window.CTX&&CTX.ro))return;cdCoBz[c.sid]=1;
+ var loc=cdCoGet(e),base=cdCoBaseGet(c.sid),ops=[],req;
+ if(!base){req=apiJ("/api/coop?a=get&sid="+c.sid+"&since=0","GET").then(function(r){return{rev:r.rev,doc:r.doc,adopt:1}})}
+ else{cdDf(base,loc,[],ops);if(ops.length>3000)ops=[{p:[],v:loc}];
+  req=ops.length?apiJ("/api/coop","POST",{a:"put",sid:c.sid,ops:ops}):apiJ("/api/coop?a=get&sid="+c.sid+"&since="+(c.rev||0),"GET")}
+ req.then(function(r){if(!r.doc){return}var now=cdCoGet(e),late=[],D=r.doc,m;
+   if(r.adopt)m=D;else{cdDf(loc,now,[],late);m=late.length?cdCoAp(cdClone(D),late):D}
+   var ch=JSON.stringify(m)!=JSON.stringify(now);if(ch)cdCoSet(e,m);
+   cdCoBaseSet(c.sid,D);c.rev=r.rev;c.err=0;if(ch||r.adopt){var f=cdLvD;sv();cdLvD=f}if(ch)cdCoRender()})
+  .catch(function(x){if(x&&(x.status==404)){delete e.co;cdCo.msg="共有が終了しました："+e.name;sv();render()}else c.err=1})
+  .then(function(){delete cdCoBz[c.sid]})}
+function cdCoTick(){if(document.visibilityState==="hidden")return;db.ev.forEach(function(e){if(e.co)cdCoSync(e)})}
+var cdCoT=null,cdSv8=sv;sv=function(){var r=cdSv8.apply(this,arguments);if(db&&db.ev&&db.ev.some(function(e){return e.co})){clearTimeout(cdCoT);cdCoT=setTimeout(cdCoTick,700)}return r};
+setInterval(cdCoTick,3000);
+/* 自分に割り当てられた共有イベントを自動で追加 */
+var cdCoAd={};
+function cdCoImport(r,name){var e={id:"e"+Date.now()+Math.floor(Math.random()*1000),name:name||r.name,date:(r.doc&&r.doc.date)||"",place:(r.doc&&r.doc.place)||"",tm:true,co:{sid:r.sid,role:r.role||"member",rev:r.rev}};cdCoSet(e,r.doc);cdCoBaseSet(r.sid,r.doc);db.ev.unshift(e);return e}
+function cdCoAuto(){if(window.CTX&&CTX.ro)return;apiJ("/api/coop?a=list","GET").then(function(d){cdCo.data=d;var have={};db.ev.forEach(function(e){if(e.co)have[e.co.sid]=1});
+  (d.mine||[]).forEach(function(c){if(have[c.sid]||cdCoAd[c.sid])return;cdCoAd[c.sid]=1;apiJ("/api/coop?a=get&sid="+c.sid+"&since=0","GET").then(function(r){var e=cdCoImport({sid:c.sid,name:c.name,rev:r.rev,doc:r.doc,role:c.role});cdCo.msg=c.owner+"から「"+c.name+"」が共有されました";sv();render()}).catch(function(){delete cdCoAd[c.sid]})});
+  var live={};(d.mine||[]).forEach(function(c){live[c.sid]=1});var gone=false;db.ev.forEach(function(e){if(e.co&&!live[e.co.sid]){delete e.co;gone=true}});if(gone){sv();render()}}).catch(function(){})}
+setTimeout(cdCoAuto,2500);setInterval(function(){if(document.visibilityState!=="hidden")cdCoAuto()},20000);
+/* 画面 */
+function cdCoBtn(){var e=EVC();return'<button onclick="cdCoOpen()" style="margin:6px 0">🤝 '+(e&&e.co?"共有中（他チームと共同編集）":"他チームと共有")+"</button>"}
+function cdCoOpen(){cdCo.open=true;cdCo.msg="";render();cdCoLoad()}
+function cdCoClose(){cdCo.open=false;render()}
+function cdCoLoad(){apiJ("/api/coop?a=list","GET").then(function(d){cdCo.data=d;render()}).catch(function(x){cdCo.msg=x.message;render()})}
+function cdCoCreate(){var e=EVC(),code=(document.getElementById("coCode")||{}).value||"";if(!e||cdCo.busy)return;cdCo.busy=true;
+ apiJ("/api/coop","POST",{a:"create",name:e.name,doc:JSON.stringify(cdCoGet(e)),code:code}).then(function(r){e.co={sid:r.sid,role:"owner",rev:r.rev};cdCoBaseSet(r.sid,cdCoGet(e));cdCo.msg="共有を始めました。招待コード："+r.code;cdCo.busy=false;sv();cdCoLoad()}).catch(function(x){cdCo.busy=false;cdCo.msg=x.message;render()})}
+function cdCoJoin(code){code=String(code||(document.getElementById("coJoin")||{}).value||"").trim();if(!code||cdCo.busy)return;cdCo.busy=true;
+ apiJ("/api/coop","POST",{a:"join",code:code}).then(function(r){var ex=db.ev.filter(function(e){return e.co&&e.co.sid==r.sid})[0];if(!ex)ex=cdCoImport({sid:r.sid,name:r.name,rev:r.rev,doc:r.doc,role:"member"});cdCoAd[r.sid]=1;cdCo.busy=false;cdCo.open=false;cdCo.msg="「"+r.name+"」に参加しました";eid=ex.id;tb=0;sv();render()}).catch(function(x){cdCo.busy=false;cdCo.msg=x.message;render()})}
+function cdCoSel(id){cdCo.sel[id]=!cdCo.sel[id];render()}
+function cdCoAssign(){var e=EVC(),ids=Object.keys(cdCo.sel).filter(function(k){return cdCo.sel[k]});if(!e||!e.co||!ids.length)return;
+ apiJ("/api/coop","POST",{a:"assign",sid:e.co.sid,tids:ids}).then(function(){cdCo.sel={};cdCo.msg="選んだチームに追加しました（相手のイベント一覧に自動で出ます）";cdCoLoad()}).catch(function(x){cdCo.msg=x.message;render()})}
+function cdCoLeave(){var e=EVC();if(!e||!e.co)return;var own=e.co.role=="owner";if(!confirm(own?"共有を終了します（他チームの共有も終わります。各チームの手元のコピーは残ります）。よろしいですか？":"このイベントの共有から抜けます（手元のイベントは残ります）。よろしいですか？"))return;
+ apiJ("/api/coop","POST",{a:"leave",sid:e.co.sid}).then(function(){delete e.co;cdCo.msg="共有をやめました";sv();cdCoLoad()}).catch(function(x){cdCo.msg=x.message;render()})}
+function cdCoModal(){if(!cdCo.open)return"";var e=EVC(),d=cdCo.data,h='<div onclick="if(event.target==this)cdCoClose()" style="position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:flex-start;justify-content:center;padding:14px 10px;overflow:auto"><div style="background:var(--card,#fff);color:inherit;border-radius:16px;width:100%;max-width:520px;padding:14px"><div style="display:flex;justify-content:space-between;align-items:center"><b>🤝 他チームとの共有</b><button onclick="cdCoClose()" style="border-radius:50%;width:34px;height:34px;padding:0">✕</button></div>';
+ if(cdCo.msg)h+='<div class="card" style="margin:8px 0;background:#eef7ee">'+esc(cdCo.msg)+"</div>";
+ var mine=d&&e&&e.co?(d.mine||[]).filter(function(c){return c.sid==e.co.sid})[0]:null;
+ if(e&&!e.co){h+='<div class="small" style="margin:8px 0">このイベントのドロー・リーグ・進行表を、他のチームと一緒に使います。スタッツ（詳細な記録）は共有されません。ポイントだけの入力と進行状況は、リアルタイムで共有されます。</div><input id="coCode" placeholder="招待コード（空欄なら自動で作ります）" maxlength="32"><button class="blk" onclick="cdCoCreate()">共有を始める</button>'}
+ else if(e&&e.co){h+='<div class="small" style="margin:8px 0">共有中です。変更はお互いに数秒で反映されます。'+(e.co.err?" <b>（通信エラー：再試行中）</b>":"")+"</div>";
+  if(mine){if(mine.code)h+='<div class="card" style="margin:6px 0">招待コード：<b style="font-size:20px;letter-spacing:2px">'+esc(mine.code)+'</b><div class="small">初めて共有するチームには、このコードを入力してもらいます。</div></div>';
+   h+='<div class="small">参加チーム</div><div style="margin:4px 0">'+mine.members.map(function(m){return'<span class="tag" style="display:inline-block;background:#eee;border-radius:12px;padding:3px 10px;margin:2px">'+esc(m.name)+(m.id==(d.me&&d.me.id)?"（自チーム）":"")+"</span>"}).join("")+"</div>";
+   var ids={};mine.members.forEach(function(m){ids[m.id]=1});var pr=(d.partners||[]).filter(function(p){return!ids[p.id]});
+   if(mine.role=="owner"){h+='<div class="small" style="margin-top:10px">過去に共有したチームに追加（コードは不要）</div>';
+    h+=pr.length?pr.map(function(p){return'<label style="display:flex;align-items:center;gap:8px;padding:6px 0"><input type="checkbox" '+(cdCo.sel[p.id]?"checked":"")+' onchange="cdCoSel(\''+p.id+'\')" style="width:auto;margin:0">'+esc(p.name)+"</label>"}).join("")+'<button class="on" onclick="cdCoAssign()">選んだチームに追加</button>':'<div class="small">追加できるチームはまだありません。</div>'}}
+  else h+='<div class="small">読み込み中…</div>';
+  h+='<div style="margin-top:12px"><button onclick="cdCoLeave()">'+(e.co.role=="owner"?"共有を終了する":"共有から抜ける")+"</button></div>"}
+ h+='<hr style="margin:14px 0"><div class="small">他チームの招待コードで参加する</div><div class="row"><input id="coJoin" placeholder="招待コード" maxlength="32"><button class="on" onclick="cdCoJoin()">参加</button></div>';
+ return h+"</div></div>"}
+var cdVP6=vPg;vPg=function(){var h=cdVP6.apply(this,arguments),e=EVC();if(!e||!e.tm)return h;return cdCoBtn()+h+cdCoModal()};
+var cdVEv9=vEv;vEv=function(){var h=cdVEv9.apply(this,arguments);return'<div class="card" style="margin-bottom:8px"><b>🤝 共有イベントに参加</b>'+(cdCo.msg?'<div class="small" style="color:#2a7a2a">'+esc(cdCo.msg)+"</div>":"")+'<div class="small">他チームから教えてもらった招待コードを入れると、そのイベントのドロー・リーグ・進行表を一緒に使えます。2回目以降は、相手が履歴から追加してくれると自動でここに出ます。</div><div class="row"><input id="coJoin" placeholder="招待コード" maxlength="32"><button class="on" onclick="cdCoJoin()">参加</button></div></div>'+h};
+var cdUI8=trUI;trUI=function(){var h=cdUI8.apply(this,arguments),e=EVC();return(e&&e.tm?cdCoBtn()+cdCoModal():"")+h};
 
 boot();
 function cloudDB(){
