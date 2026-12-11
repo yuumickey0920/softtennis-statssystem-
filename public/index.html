@@ -3479,7 +3479,8 @@ var cdUI4=trUI;trUI=function(){var h=cdUI4.apply(this,arguments),L=trL();if(!L)r
  var a='<h3>シードの位置（細かく調整）</h3>',i=h.indexOf(a);
  if(i>=0){var n,b='<h3>出場者（名前と所属は別々に）</h3>',j=h.indexOf(b);
   var sh0=L._sh,sn='<h3>シード（エントリー番号で指定）</h3><div class="small">シードにするエントリー番号を入れます（例 1,36,10-12）。シードの次の2ペアが1回戦を戦い、その勝者とシードが当たります。空欄なら自動で左右対称に置きます。</div><input value="'+esc(((sh0&&sh0.sn)||[]).join(","))+'" placeholder="例: 1, 36" onchange="cdSn(this.value)">'+cdSpUI(L);
-  h=h.slice(0,i)+sn+h.slice(j)}
+  var en='<button onclick="cdSxAuto()">角・中の数から自動に戻す</button></div>',k2=h.indexOf(en,i);
+  h=h.slice(0,i)+sn+(k2>=0&&k2<j?h.slice(k2+en.length,j):"")+h.slice(j)}
  return h.replace('<h3>コートの割り振り</h3>',cdDyUI()+'<h3>コートの割り振り</h3>')};
 
 /* ---- 同じ名前（◯日目だけ違う）で同じ年度のイベントは、ドロー・リーグ表・進行表を共有する ---- */
