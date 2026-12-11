@@ -641,7 +641,13 @@ function cdSlotsC(R,sh){var sn={};(sh.sn||[]).forEach(function(n){sn[n]=1});
   u=u.filter(function(x){return!used[x]});
   var order=[],seen={};cdPrio(Pp).forEach(function(z){var un=z[0]>>2;if(un<U&&!seen[un]){seen[un]=1;order.push({u:un,o:(z[0]&2)?1:0})}});
   var rv=[];for(i=0;i<U;i++)if(!seen[i])rv.push(i);rv.sort(function(a,b){return trRev(a,U)-trRev(b,U)});rv.forEach(function(un){order.push({u:un,o:un<U/2?0:1})});
-  if(n-2*U>U){for(i=0;i<U;i++)sz[i]=3;var ex=n-3*U;order.forEach(function(z,j){if(j<ex)sz[z.u]=4})}
+  if(n-2*U>U){for(i=0;i<U;i++)sz[i]=3;var ex=n-3*U;order.forEach(function(z,j){if(j<ex)sz[z.u]=4});
+    /* シードは、BYEのある（3人の）ブロックへ入れる。入りきらないシードは普通の出場者にする */
+    var a1=sh[h?"r":"l"][0],c3=[],cm=[],cc=0,k3;for(i=0;i<U;i++){cm[i]=cc;cc+=sz[i];if(sz[i]==3)c3.push(i)}
+    ss.sort(function(x,y){return x-y});
+    while(ss.length>c3.length)u.push(ss.pop());u.sort(function(x,y){return x-y});
+    ss.forEach(function(sv,qj){var bi=-1,bd=1e9,left=ss.length-qj-1;c3.forEach(function(q,ci){if(take[q]!=null||c3.length-ci-1<left)return;var d=Math.abs(cm[q]+1.5-(sv-a1));if(d<bd){bd=d;bi=q}});if(bi>=0){take[bi]=sv;ori[bi]=(sv-a1-cm[bi])>=1?1:0}else u.push(sv)});
+    u.sort(function(x,y){return x-y})}
   else if(K>0){var j,a0=sh[h?"r":"l"][0],pu=ss.map(function(sv){return Math.max(0,Math.min(U-1,Math.floor((sv-a0+0.5)/n*U)))}),it,cum=[],ex=[],
     fix=function(){for(j=1;j<pu.length;j++)if(pu[j]<=pu[j-1])pu[j]=pu[j-1]+1;if(pu.length&&pu[pu.length-1]>=U){pu[pu.length-1]=U-1;for(j=pu.length-2;j>=0;j--)if(pu[j]>=pu[j+1])pu[j]=pu[j+1]-1}},
     layout=function(){var isS={},fr=[],r=n-3*K,x=Math.floor(r/2),y=r%2,c=0;pu.concat(ex.map(function(z){return z.u})).forEach(function(q){isS[q]=1});for(i=0;i<U;i++){sz[i]=isS[i]?3:0;if(!isS[i])fr.push(i)}
@@ -1030,3 +1036,6 @@ function cdCoModal(){if(!cdCo.open)return"";var e=EVC(),d=cdCo.data,h='<div oncl
 var cdVP6=vPg;vPg=function(){var h=cdVP6.apply(this,arguments),e=EVC();if(!e||!e.tm)return h;return cdCoBtn()+h+cdCoModal()};
 var cdVEv9=vEv;vEv=function(){var h=cdVEv9.apply(this,arguments);return'<div class="card" style="margin-bottom:8px"><b>🤝 共有イベントに参加</b>'+(cdCo.msg?'<div class="small" style="color:#2a7a2a">'+esc(cdCo.msg)+"</div>":"")+'<div class="small">他チームから教えてもらった招待コードを入れると、そのイベントのドロー・リーグ・進行表を一緒に使えます。2回目以降は、相手が履歴から追加してくれると自動でここに出ます。</div><div class="row"><input id="coJoin" placeholder="招待コード" maxlength="32"><button class="on" onclick="cdCoJoin()">参加</button></div></div>'+h};
 var cdUI8=trUI;trUI=function(){var h=cdUI8.apply(this,arguments),e=EVC();return(e&&e.tm?cdCoBtn()+cdCoModal():"")+h};
+
+/* ---- 設定を変えるたびに先頭へ戻らない（同じ画面の再描画では、スクロール位置を保つ） ---- */
+var cdScK=null,cdScY=0,cdRn0=render;render=function(){var k=String(eid)+"|"+(typeof tb!="undefined"?tb:"")+"|"+(typeof mid!="undefined"?mid:""),y=window.pageYOffset||document.documentElement.scrollTop||0,keep=(k==cdScK&&y>0);cdRn0.apply(this,arguments);cdScK=k;if(keep){window.scrollTo(0,y);if(Math.abs((window.pageYOffset||0)-y)>2)setTimeout(function(){window.scrollTo(0,y)},0)}};
