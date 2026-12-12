@@ -3682,8 +3682,8 @@ var cdDS0=cdDaySw;cdDaySw=function(i){cdDS0.apply(this,arguments);var e=EVC();if
 function cdSpDef(R,sh,seed){try{var S=cdSlots(R,sh),p=S.sl.indexOf(seed-1);if(p<0)return[0,0];var b=(p>>2)<<2,o=(p&2)?0:2,a=S.sl[b+o],c=S.sl[b+o+1];return[a>=0?a+1:0,c>=0?c+1:0]}catch(x){return[0,0]}}
 function cdSpUI(L){var sh=L._sh,R=L._r;if(!sh||!sh.sn||!sh.sn.length)return"";var I='type="number" inputmode="numeric" style="width:4.2em;text-align:center;margin:0;padding:6px"';
  return'<details style="margin-top:6px"><summary class="small">シードと戦う1回戦の2ペアを細かく指定（空欄＝自動）</summary>'+sh.sn.map(function(n){var d=cdSpDef(R,sh,n),q=(sh.sp&&sh.sp[n])||[];
-  return'<div class="row" style="align-items:center;margin-top:4px"><span style="min-width:5em">'+n+'番シード</span><span class="small">1回戦</span><input '+I+' value="'+(q[0]||"")+'" placeholder="'+(d[0]||"")+'" onchange="cdSp('+n+',0,this.value)"><span>と</span><input '+I+' value="'+(q[1]||"")+'" placeholder="'+(d[1]||"")+'" onchange="cdSp('+n+',1,this.value)"><span class="small">の勝者と対戦</span></div>'}).join("")+"</details>"}
-function cdSp(seed,i,v){var L=trL();if(!L||!L._sh)return;var sh=L._sh;sh.sp=sh.sp||{};var d=cdSpDef(L._r,sh,seed),q=sh.sp[seed]||[0,0];q=[q[0]||0,q[1]||0];q[i]=Math.round(+v)||0;
+  return'<div class="row" style="align-items:center;margin-top:4px"><span style="min-width:5em">'+n+'番シード</span><span class="small">1回戦</span><input '+I+' value="'+(q[0]||"")+'" placeholder="'+(d[0]||"")+'" onchange="cdSpSet('+n+',0,this.value)"><span>と</span><input '+I+' value="'+(q[1]||"")+'" placeholder="'+(d[1]||"")+'" onchange="cdSpSet('+n+',1,this.value)"><span class="small">の勝者と対戦</span></div>'}).join("")+"</details>"}
+function cdSpSet(seed,i,v){var L=trL();if(!L||!L._sh)return;var sh=L._sh;sh.sp=sh.sp||{};var d=cdSpDef(L._r,sh,seed),q=sh.sp[seed]||[0,0];q=[q[0]||0,q[1]||0];q[i]=Math.round(+v)||0;
  if(!q[0]&&!q[1])delete sh.sp[seed];else{if(!q[0])q[0]=d[0];if(!q[1])q[1]=d[1];sh.sp[seed]=q}sh.res={};L._r.ures={};trS=null;sv();render()}
 
 /* ===== 進行表カード：点数入力・スタッツが入っている試合は、タップで詳細（スコア履歴・アナリティクス）を表示 ===== */
@@ -3820,6 +3820,77 @@ var cdUI8=trUI;trUI=function(){var h=cdUI8.apply(this,arguments),e=EVC();return(
 
 /* ---- 設定を変えるたびに先頭へ戻らない（同じ画面の再描画では、スクロール位置を保つ） ---- */
 var cdScK=null,cdScY=0,cdRn0=render;render=function(){var k=String(eid)+"|"+(typeof tb!="undefined"?tb:"")+"|"+(typeof mid!="undefined"?mid:""),y=window.pageYOffset||document.documentElement.scrollTop||0,keep=(k==cdScK&&y>0);cdRn0.apply(this,arguments);cdScK=k;if(keep){window.scrollTo(0,y);if(Math.abs((window.pageYOffset||0)-y)>2)setTimeout(function(){window.scrollTo(0,y)},0)}};
+
+/* ===== 標準の番号配置（1,64,33,32… の実際の大会表）／成績の引き継ぎ／同じ大会のイベント合体 ===== */
+function cdBr(k,b){var r=0,i;for(i=0;i<b;i++){r=r*2+(k&1);k>>=1}return r}
+function cdStdNo(P,g){var b=Math.round(Math.log(P/2)/Math.LN2),k=g>>1,v=1+2*cdBr(k,b);return(g&1)?P+1-v:v}
+function cdPw2(n){return n>=1&&(n&(n-1))===0}
+var cdSc1=cdSlotsC;cdSlotsC=function(R,sh){
+ if(R&&R.std&&R.sheets&&cdPw2(R.sheets.length)){var N=R.sheets.length,ix=R.sheets.indexOf(sh);
+  if(ix>=0){var n=Math.max(2,R.n|0),P=Math.max(trP2(n),4*N),T=P/N,sl=[],seed={},pos=[],j;
+   for(j=0;j<T;j++){var no=cdStdNo(P,ix*T+j);sl.push(no<=n?no-1:-1)}
+   sl.forEach(function(v,i){if(v>=0&&sl[i^1]===-1){seed[v]="シード";pos.push(i)}});
+   return{sl:sl,seed:seed,P:T,pos:pos}}}
+ return cdSc1(R,sh)};
+function cdStd(v){var R=trR();if(!R)return;if(v){if(!R.sheets){R.sheets=cdMk(R,1)}R.std=1;if(!cdPw2(R.sheets.length))R.sheets=cdMk(R,1)}else delete R.std;
+ R.ures={};(R.sheets||[]).forEach(function(z){z.res={}});trS=null;sv();render()}
+var cdShU1=trShUI;trShUI=function(L){var R=trR();
+ if(R&&R.std&&R.sheets)return'<h3>ページ数（1・2・4・8）</h3>'+trNum("trShN",R.sheets.length,1,8)+(cdPw2(R.sheets.length)?"":'<div class="small" style="color:#c0392b">標準の配置は、ページ数が1・2・4・8のときに使えます。</div>')+'<div class="small">各ページは左右に分かれ、ページの勝者が「上位ブロック」に進みます。</div>';
+ return cdShU1.apply(this,arguments)};
+/* 成績の引き継ぎ: 選んだ大会の順位（負けた相手の順位順）でエントリー番号を並べ替える */
+var cdSrcE="",cdSrcL=0,cdCarMsg="";
+function cdKey(s){return String(s||"").trim().split(/[\s　]+/)[0].replace(/[\s　]/g,"")}
+function cdRankOf(se,R){var N=R.sheets?R.sheets.length:0,ms=[],champ=null,eid0=eid;
+ try{eid=se.id;var list=[];if(!N)list.push([R,0]);else{var i;for(i=0;i<N;i++)list.push([cdVirt(R,i),0]);if(N>1)list.push([cdVirt(R,N),1000])}
+  list.forEach(function(z,ix){var V=z[0],C=trCalc(se,V);if(ix==list.length-1)champ=C.champ!=null?C.nm(C.champ):null;
+   C.lv.forEach(function(row,r){row.forEach(function(o){if(o.auto||o.w==null||!(o.a>=0)||!(o.b>=0))return;var w=o.w==0?o.a:o.b,l=o.w==0?o.b:o.a;ms.push({k:z[1]+r,w:C.nm(w),l:C.nm(l)})})})})}
+ finally{eid=eid0}
+ var order=champ!=null?[champ]:[],keys=[];ms.forEach(function(m){if(keys.indexOf(m.k)<0)keys.push(m.k)});keys.sort(function(a,b){return b-a});
+ keys.forEach(function(k){var ls=ms.filter(function(m){return m.k==k&&order.indexOf(m.l)<0});
+  ls=ls.map(function(m,i){var rk=order.indexOf(m.w);return{m:m,rk:rk<0?1e9:rk,i:i}}).sort(function(a,b){return a.rk-b.rk||a.i-b.i});
+  ls.forEach(function(x){if(order.indexOf(x.m.l)<0)order.push(x.m.l)})});
+ /* 優勝者が未確定でも、勝ち上がっている名前は先頭に近い方へ */
+ return order}
+function cdSrcSet(k,v){if(k=="e"){cdSrcE=v;cdSrcL=0}else cdSrcL=+v||0;cdCarMsg="";render()}
+function cdCarry(){var e=EVC(),R=trR(),se=db.ev.find(function(x){return x.id==cdSrcE});if(!e||!R||!se||!se.tn||!se.tn.ls[cdSrcL]){cdCarMsg="引き継ぐ大会を選んでください";render();return}
+ var sr=se.tn.ls[cdSrcL],rk=cdRankOf(se,sr),ent=(R.ent||[]).slice(),af=(R.af||[]).slice(),used={},no=[],i;
+ if(!rk.length){cdCarMsg="選んだ大会には、まだ順位が決まった結果がありません";render();return}
+ rk.forEach(function(nm){var k=cdKey(nm);if(!k)return;for(i=0;i<ent.length;i++)if(!used[i]&&cdKey(ent[i])==k){used[i]=1;no.push(i);return}});
+ if(!no.length){cdCarMsg="今の出場者と同じ名前が見つかりませんでした";render();return}
+ var hasRes=(R.res&&Object.keys(R.res).length)||(R.sheets||[]).some(function(z){return z.res&&Object.keys(z.res).length});
+ if(hasRes&&!confirm("エントリー番号を成績順に並べ替えると、今入れている結果が消えます。よろしいですか？"))return;
+ var rest=[];for(i=0;i<ent.length;i++)if(!used[i])rest.push(i);var ord=no.concat(rest);
+ R.ent=ord.map(function(q){return ent[q]});R.af=ord.map(function(q){return af[q]||""});R.res={};R.ures={};(R.sheets||[]).forEach(function(z){z.res={};delete z.sn;delete z.sp});delete R.lk;trS=null;
+ cdCarMsg="成績順に"+no.length+"組を1番から並べました（残り"+rest.length+"組は続きの番号）";sv();render()}
+function cdStdUI(L){var R=trR(),std=!!(R&&R.std),h='<h3>ドローの並び方</h3><div class="ch"><button class="'+(std?"":"on")+'" onclick="cdStd(0)">自動（人数に合わせる）</button><button class="'+(std?"on":"")+'" onclick="cdStd(1)">標準の番号配置（1,64,33,32…）</button></div>';
+ if(!std)return h+'<div class="small">「標準の番号配置」にすると、エントリー番号がそのまま実際の大会表の場所に入り、順番は勝手に変わりません。人数が足りない番号は不戦勝（BYE）になり、番号の小さい人から不戦勝になります。</div>';
+ var evs=db.ev.filter(function(x){return x.id!=eid&&x.tn&&x.tn.ls&&x.tn.ls.length}),se=db.ev.find(function(x){return x.id==cdSrcE});
+ h+='<div class="small">エントリー番号＝表の場所です。シードは、番号の小さい順に、各ブロックの端と端から埋まります（ページが複数枚のときも同じ）。</div><h3>これまでの大会の成績を引き継ぐ</h3><div class="small">選んだ大会の成績順（同じ順位は、負けた相手の順位順）に、エントリー番号の1番から並べます。</div>';
+ h+='<select style="width:100%" onchange="cdSrcSet(\'e\',this.value)"><option value="">大会を選ぶ</option>'+evs.map(function(x){return'<option value="'+esc(x.id)+'"'+(x.id==cdSrcE?" selected":"")+">"+esc(x.name)+"（"+esc(x.date||"")+"）</option>"}).join("")+"</select>";
+ if(se&&se.tn&&se.tn.ls.length)h+='<select style="width:100%;margin-top:4px" onchange="cdSrcSet(\'l\',this.value)">'+se.tn.ls.map(function(l,i){return'<option value="'+i+'"'+(i==cdSrcL?" selected":"")+">"+esc(l.nm)+"</option>"}).join("")+"</select>";
+ h+='<div class="row" style="margin-top:6px"><button class="on" onclick="cdCarry()">成績順に並べて引き継ぐ</button></div>'+(cdCarMsg?'<div class="small" style="margin-top:4px">'+esc(cdCarMsg)+"</div>":"");return h}
+var cdUIs=trUI;trUI=function(){var h=cdUIs.apply(this,arguments),L=trL();if(!L)return h;var R=trR(),a='<h3>シード（エントリー番号で指定）</h3>',i=h.indexOf(a);if(i<0)return h;
+ var m='onchange="cdSn(this.value)">',j=h.indexOf(m,i);
+ if(R&&R.std&&j>=0){var end=j+m.length,sp=cdSpUI(L);if(sp&&h.indexOf(sp,end)==end)end+=sp.length;h=h.slice(0,i)+h.slice(end);i=h.indexOf("<h3>出場者（名前と所属は別々に）</h3>");if(i<0)i=h.length}
+ return h.slice(0,i)+cdStdUI(L)+h.slice(i)};
+/* 同じ大会（同名を含む同じ年度）のイベントを1つに合体 */
+function cdMgCand(e){var nm=String(e.name||"").normalize("NFKC").replace(/\s/g,"").toLowerCase(),fy=cdFy(e.date),g=cdGroups()[e.id]||[];if(!nm)return[];
+ return db.ev.filter(function(x){if(x.id==e.id||x.sh)return false;if(cdFy(x.date)!==fy)return false;var n=String(x.name||"").normalize("NFKC").replace(/\s/g,"").toLowerCase();if(!n)return false;
+  return n.indexOf(nm)>=0||nm.indexOf(n)>=0||g.some(function(z){return z.e.id==x.id})})}
+function cdMgBar(e){if(CTX&&CTX.ro)return"";var c=cdMgCand(e);if(!c.length)return"";
+ return'<div class="card" style="border:2px solid var(--ac)"><b>🧩 同じ大会のイベントを1つに合体</b><div class="small" style="margin:4px 0">同じ年度で名前が重なるイベントです。合体すると、試合・ドロー・リーグ・進行表がこのイベントに集まり、元のイベントは消えます。</div>'+c.map(function(x){return'<div class="row" style="align-items:center;margin:3px 0"><span style="flex:1">'+esc(x.name)+'<span class="small">（'+esc(x.date||"")+"）</span></span><button onclick=\"cdMerge('"+esc(x.id)+"')\">合体する</button></div>"}).join("")+"</div>"}
+function cdMerge(id){var e=EVC(),s=db.ev.find(function(x){return x.id==id});if(!e||!s||s===e)return;
+ if(!confirm("「"+s.name+"」を「"+e.name+"」に合体します。\n試合・ドロー・リーグがこのイベントに移り、「"+s.name+"」は消えます。元には戻せません。よろしいですか？"))return;
+ db.ms.forEach(function(m){if(m.ev==s.id)m.ev=e.id});
+ var cl=function(x){return JSON.parse(JSON.stringify(x))},have=function(a,n){return a.some(function(z){return z.nm==n})};
+ if(s.tn&&s.tn.ls&&s.tn.ls.length){var T=trG(e);s.tn.ls.forEach(function(L){L=cl(L);if(have(T.ls,L.nm))L.nm=L.nm+"（"+s.name+"）";T.ls.push(L)})}
+ if(s.lg&&s.lg.ls&&s.lg.ls.length){var G=lgG(e);s.lg.ls.forEach(function(L){L=cl(L);if(have(G.ls,L.nm))L.nm=L.nm+"（"+s.name+"）";G.ls.push(L)})}
+ if(s.pds&&s.pds.length&&!(e.pds&&e.pds.length))e.pds=cl(s.pds);
+ if(!e.place&&s.place)e.place=s.place;
+ db.ev=db.ev.filter(function(x){return x.id!=s.id});delete e.uni;
+ try{evUm=null}catch(x){}try{cdGc.s=null}catch(x){}
+ sv();render()}
+var cdMgV=vDr;vDr=function(){var e=EVC();return(e?cdMgBar(e):"")+cdMgV.apply(this,arguments)};
 
 boot();
 function cloudDB(){
