@@ -1161,3 +1161,28 @@ function orgGate(){if(!ORG.ok||CTX&&CTX.ro)return true;var own=fm.mine!="他チ�
 var orgMk0=mk;mk=function(){if(!orgGate())return;return orgMk0.apply(this,arguments)};
 var orgTg0=trGo;trGo=function(){if(!orgGate())return;return orgTg0.apply(this,arguments)};
 var orgTz0=tzGo;tzGo=function(){if(!orgGate())return;return orgTz0.apply(this,arguments)};
+
+/* ===== 打った位置と落下点から、コース・サイドアウト／バックアウトを自動で判定 ===== */
+function lzCourse(hp,lp){var a=lzXY(hp),b=lzXY(lp),far=a[1]<230,hx=far?320-a[0]:a[0],lx=far?320-b[0]:b[0],dx=lx-hx;
+ if(Math.abs(dx)<60)return lx>=213?"右ストレート":lx<=107?"左ストレート":"センター";return dx<0?"クロス":"逆クロス"}
+function lzOut(lp){return/^ob/.test(lp||"")?"バックアウト":/^os/.test(lp||"")?"サイドアウト":""}
+function lzAuto(d){if(!d)return;var hp=LZM[d.hp]?d.hp:"",lp=LZM[d.lp]?d.lp:"";
+ if(hp&&lp){if(!d.c||d.cAuto){d.c=lzCourse(hp,lp);d.cAuto=1}}else if(d.cAuto){delete d.c;d.cAuto=0}
+ var w=d.k=="e"?lzOut(lp):"";if(w){if(!d.m||d.mAuto){d.m=w;d.mAuto=1}}else if(d.mAuto){delete d.m;d.mAuto=0}}
+function lzPre(d,k,v,tog,off){var old=d[k];d[k]=tog&&old===v?off:v;lzAuto(d);d[k]=old}
+var lzSd0=sd;sd=function(k,v){var m=cm(),d=m&&m.dr;if(d){if(k=="hp"||k=="lp"||k=="k")lzPre(d,k,v,k!="k",null);if(k=="c")d.cAuto=0;if(k=="m")d.mAuto=0}return lzSd0.apply(this,arguments)};
+var lzEe0=ee;ee=function(k,v){var d=pe&&pe.d;if(d){if(k=="hp"||k=="lp"||k=="k")lzPre(d,k,v,k!="k","");if(k=="c")d.cAuto=0;if(k=="m")d.mAuto=0}return lzEe0.apply(this,arguments)};
+var lzLs0=landSel;landSel=function(cur,fn){var h=lzLs0.apply(this,arguments),d=lzDraft(fn)||{};
+ if(d.cAuto||d.mAuto)h+='<div class="small" style="text-align:center;color:var(--ac)">✔ 自動判定: '+(d.cAuto?"コース「"+esc(d.c)+"」":"")+(d.mAuto?(d.cAuto?"　":"")+"ミス「"+esc(d.m)+"」":"")+"（上の項目で選び直せます）</div>";return h};
+/* ===== 画面サイズ（スマホ・タブレット）と、ライト／ダークに合わせた見やすさ ===== */
+(function(){var s=document.createElement("style");s.id="app-shell-resp";
+ var DK='[style*="background:#fff;"],[style*="background:#ffffff"],[style$="background:#fff"]{background:var(--card)!important;color:var(--tx)!important}[style*="background:#eee"]{background:var(--bd)!important;color:var(--tx)!important}[style*="color:#222"],[style*="color:#333"],[style*="color:#111"],[style*="color:#1b1b1b"]{color:var(--tx)!important}[style*="color:#777"],[style*="color:#666"],[style*="color:#555"]{color:var(--sub)!important}[style*="color:#1f5f7a"],[style*="color:#2e6b3a"],[style*="color:#2a7a2a"]{color:var(--ac)!important}[style*="background:#fff4d6"]{background:#4a3e1c!important;color:#f0d38a!important}button.blk{background:#e9ede7;color:#111}.tabs button.on{color:#fff}';
+ s.textContent=':root{color-scheme:light dark}:root[data-theme="light"]{color-scheme:light}:root[data-theme="dark"]{color-scheme:dark}'+
+ '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(body,main){}'+DK.split("}").filter(Boolean).map(function(r){return":root:not([data-theme=\"light\"]) "+r.split(",").join(",:root:not([data-theme=\"light\"]) ")+"}"}).join("")+'}'+
+ DK.split("}").filter(Boolean).map(function(r){return':root[data-theme="dark"] '+r.split(",").join(',:root[data-theme="dark"] ')+"}"}).join("")+
+ '.ch button{min-height:44px}svg[viewBox="-8 -18 336 496"]{max-width:min(100%,320px)!important}'+
+ '@media (min-width:700px){main{max-width:860px;padding:14px}body{font-size:16px}.ch button{padding:13px 18px;font-size:16px}h3{font-size:15px}.grid{grid-template-columns:repeat(auto-fill,minmax(125px,1fr))}svg[viewBox="-8 -18 336 496"]{max-width:min(100%,400px)!important}table{font-size:14px}.board .g{font-size:36px}.board .p{font-size:28px}.card{padding:14px}.tabs button{padding:13px 14px}}'+
+ '@media (min-width:1100px){main{max-width:1040px}svg[viewBox="-8 -18 336 496"]{max-width:min(100%,440px)!important}}'+
+ '@media (max-width:380px){body{font-size:14px}main{padding:7px}.ch button{padding:9px 10px;font-size:14px}.board .g{font-size:26px}.board .p{font-size:20px;min-width:48px}.grid{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}.card{padding:9px}header{padding:8px 10px}}'+
+ '@media (orientation:landscape) and (max-height:500px){header{padding:6px 12px}.ch button{padding:9px 12px;min-height:38px}svg[viewBox="-8 -18 336 496"]{max-width:230px!important}}';
+ document.head.appendChild(s)})();
