@@ -3961,6 +3961,9 @@ var lzLs0=landSel;landSel=function(cur,fn){var h=lzLs0.apply(this,arguments),d=l
  '@media (orientation:landscape) and (max-height:500px){header{padding:6px 12px}.ch button{padding:9px 12px;min-height:38px}svg[viewBox="-8 -18 336 496"]{max-width:230px!important}}';
  document.head.appendChild(s)})();
 
+/* 在学中（卒業していない・社会人でもない）の選手は、手動設定や出身にかかわらず現役側に置く */
+var ogIs0=ogIs;ogIs=function(k){var a=AL(k);if(obOwnKey(a)){var o=ogPf(a);if(o.lv&&o.lv!="社会人"&&!/卒業/.test(pfGr(o)||""))return false}return ogIs0.apply(this,arguments)};
+
 boot();
 function cloudDB(){
  var subs={ms:[],ev:[],cfg:[]},rev="0",busy=false,timer=null,failed=false;

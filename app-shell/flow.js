@@ -1186,3 +1186,6 @@ var lzLs0=landSel;landSel=function(cur,fn){var h=lzLs0.apply(this,arguments),d=l
  '@media (max-width:380px){body{font-size:14px}main{padding:7px}.ch button{padding:9px 10px;font-size:14px}.board .g{font-size:26px}.board .p{font-size:20px;min-width:48px}.grid{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}.card{padding:9px}header{padding:8px 10px}}'+
  '@media (orientation:landscape) and (max-height:500px){header{padding:6px 12px}.ch button{padding:9px 12px;min-height:38px}svg[viewBox="-8 -18 336 496"]{max-width:230px!important}}';
  document.head.appendChild(s)})();
+
+/* 在学中（卒業していない・社会人でもない）の選手は、手動設定や出身にかかわらず現役側に置く */
+var ogIs0=ogIs;ogIs=function(k){var a=AL(k);if(obOwnKey(a)){var o=ogPf(a);if(o.lv&&o.lv!="社会人"&&!/卒業/.test(pfGr(o)||""))return false}return ogIs0.apply(this,arguments)};
