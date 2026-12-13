@@ -1117,3 +1117,47 @@ function cdMerge(id){var e=EVC(),s=db.ev.find(function(x){return x.id==id});if(!
  try{evUm=null}catch(x){}try{cdGc.s=null}catch(x){}
  sv();render()}
 var cdMgV=vDr;vDr=function(){var e=EVC();return(e?cdMgBar(e):"")+cdMgV.apply(this,arguments)};
+
+/* ===== 所属（チーム）のカテゴリ・都道府県／学連（全チーム共通） ===== */
+var ORGC=["中学校","高校","大学","実業団","クラブチーム"],
+ ORGP=["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"],
+ ORGG=["北海道学生連盟","東北学生連盟","関東学生連盟","北信越学生連盟","東海学生連盟","関西学生連盟","中国学生連盟","四国学生連盟","九州学生連盟"],
+ ORG={m:{},ok:0,me:null};
+function orgKey(n){return String(n||"").normalize("NFKC").replace(/\s+/g,"").toLowerCase().slice(0,60)}
+function orgGet(n){return ORG.m[orgKey(n)]||null}
+function orgLabel(o){if(!o)return"";return o.c=="大学"?"大学・"+o.p:o.c=="高校"?"高校・"+o.p+"（高体連）":o.c+"・"+o.p}
+function orgLoad(){if(!CTX||CTX.k=="share"||CTX.k=="admin")return;apiJ("/api/orgs","GET").then(function(d){ORG.m={};(d.orgs||[]).forEach(function(o){ORG.m[orgKey(o.n)]=o});ORG.me=d.me||null;ORG.ok=1;try{menuR()}catch(x){}}).catch(function(){})}
+var orgIS0=initSync;initSync=function(){var r=orgIS0.apply(this,arguments);setTimeout(orgLoad,300);return r};
+function orgOpts(c,sel){var l=c=="大学"?ORGG:ORGP;return'<option value="">'+(c=="大学"?"学連を選ぶ":"都道府県を選ぶ")+"</option>"+l.map(function(x){return'<option value="'+x+'"'+(x==sel?" selected":"")+">"+x+"</option>"}).join("")}
+function orgFields(id,cat,pref){return'<div class="ch" id="'+id+'-c">'+ORGC.map(function(c){return'<button type="button" class="'+(c==cat?"on":"")+'" data-v="'+c+'" onclick="orgCat(\''+id+"',this.dataset.v)\">"+c+"</button>"}).join("")+'</div><select id="'+id+'-p" style="width:100%;margin-top:4px">'+orgOpts(cat,pref)+'</select><div class="small" id="'+id+'-n">'+(cat=="高校"?"高校は都道府県で選び、高体連としても扱います。":cat=="大学"?"大学は都道府県ではなく学連で分けます。":"")+"</div>"}
+function orgCat(id,c){var b=document.getElementById(id+"-c"),p=document.getElementById(id+"-p"),n=document.getElementById(id+"-n");if(!b||!p)return;[].forEach.call(b.children,function(x){x.className=x.dataset.v==c?"on":""});b.dataset.v=c;p.innerHTML=orgOpts(c,"");if(n)n.textContent=c=="高校"?"高校は都道府県で選び、高体連としても扱います。":c=="大学"?"大学は都道府県ではなく学連で分けます。":""}
+function orgRead(id){var b=document.getElementById(id+"-c"),p=document.getElementById(id+"-p");return{cat:(b&&b.dataset.v)||"",pref:p?p.value:""}}
+function orgSave(name,v,done,fail){apiJ("/api/orgs","POST",{name:name,cat:v.cat,pref:v.pref}).then(function(d){ORG.m[orgKey(name)]={n:name,c:v.cat,p:v.pref};if(orgKey(name)==orgKey(OUR))ORG.me={cat:v.cat,pref:v.pref};done&&done(d)}).catch(function(e){fail&&fail(e)})}
+/* 新規作成画面にカテゴリ・都道府県を追加 */
+var orgSL0=showLogin;showLogin=function(){orgSL0.apply(this,arguments);var n=document.getElementById("tnn");if(n&&!document.getElementById("tno-c"))n.insertAdjacentHTML("afterend","<label>カテゴリ</label>"+orgFields("tno","",""))};
+function tnDo(){var n=document.getElementById("tnn").value.trim(),c=document.getElementById("tnc").value.trim(),m=document.getElementById("tnm"),b=document.getElementById("tnb"),o=orgRead("tno");if(!n){m.textContent="チーム名を入力してください";return}
+ if(!o.cat||!o.pref){m.textContent=o.cat=="大学"?"カテゴリと学連を選んでください":"カテゴリと都道府県を選んでください";return}
+ var k=document.getElementById("lk");ssSet("st3tmp",k&&k.checked?null:"1");b.disabled=true;m.textContent="作成中…";
+ apiJ("/api/auth","POST",{register:true,name:n,code:c,cat:o.cat,pref:o.pref},"").then(function(d){lsSet("st3own",JSON.stringify({tok:d.token,tid:d.team.id,name:d.team.name}));ssSet("st3ctx",null);alert("チームを作成しました。\n\nチーム名: "+d.team.name+"\nチームコード: "+d.code+"\n\nこのコードをチームのみなさんに伝えてください（忘れないよう控えておいてください）。");location.reload()}).catch(function(e){b.disabled=false;m.textContent=e.message||"作成できませんでした"})}
+/* 自チームの所属を編集（メニュー）／未登録の所属をまとめて登録 */
+function orgModalClose(){var x=document.getElementById("orgmd");if(x)x.remove()}
+function orgModal(h){orgModalClose();var d=document.createElement("div");d.id="orgmd";d.style.cssText="position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);overflow:auto;padding:14px";d.innerHTML='<div class="card" style="max-width:520px;margin:20px auto">'+h+'<button style="width:100%;margin-top:8px" onclick="orgModalClose()">閉じる</button></div>';document.body.appendChild(d)}
+function orgOwnOpen(){var me=ORG.me||{};mnu=false;try{menuR()}catch(x){}
+ orgModal('<b>🏷 チームの所属</b><div class="small" style="margin:4px 0">「'+esc(OUR)+'」のカテゴリと、都道府県（大学は学連）です。ほかのチームが記録するときにも、同じ所属で表示されます。</div>'+orgFields("org-me",me.cat||"",me.pref||"")+'<button class="blk" style="margin-top:8px" onclick="orgOwnSave()">保存</button><div id="org-me-m" class="small" style="margin-top:4px"></div>')}
+function orgOwnSave(){var v=orgRead("org-me"),m=document.getElementById("org-me-m");if(!v.cat||!v.pref){m.style.color="var(--r)";m.textContent="カテゴリと"+(v.cat=="大学"?"学連":"都道府県")+"を選んでください";return}
+ m.textContent="保存中…";orgSave(OUR,v,function(){orgModalClose();render()},function(e){m.style.color="var(--r)";m.textContent=e.message||"保存できませんでした"})}
+var orgMn0=menuR;menuR=function(){orgMn0.apply(this,arguments);var p=document.getElementById("mp");if(!p||!p.innerHTML||!CTX||CTX.k=="admin"||CTX.k=="adm"||CTX.k=="view")return;
+ var t='<button style="width:100%;margin-top:8px" onclick="orgOwnOpen()">🏷 チームの所属'+(ORG.me&&ORG.me.cat?"："+esc(orgLabel({c:ORG.me.cat,p:ORG.me.pref})):"を設定する（未設定）")+"</button>",k='<button style="width:100%;margin-top:8px" onclick="logout()">',i=p.innerHTML.lastIndexOf(k);if(i>=0)p.innerHTML=p.innerHTML.slice(0,i)+t+p.innerHTML.slice(i)};
+/* 試合の記録: チーム名を入れたら、カテゴリ・都道府県も選ぶ（登録済みの名前は自動で表示） */
+function orgBox(k){var n=String(fm[k]||"").trim();if(!n||!ORG.ok)return"";var o=orgGet(n)||(orgKey(n)==orgKey(OUR)&&ORG.me&&ORG.me.cat?{c:ORG.me.cat,p:ORG.me.pref}:null);
+ if(o)return'<div class="small" style="margin:2px 0 6px">🏷 '+esc(orgLabel(o))+"</div>";
+ return'<div class="card" style="margin:4px 0 8px;padding:8px;border:2px solid var(--ac)"><div class="small"><b>「'+esc(n)+'」</b>はまだ登録されていません。カテゴリと'+"都道府県（大学は学連）を選んでください（ほかのチームにも共通で使われます）。</div>"+orgFields("orgb-"+k,"","")+'<button style="margin-top:6px" onclick="orgBoxSave(\''+k+'\')">この所属を登録</button><div class="small" id="orgb-'+k+'-m"></div></div>'}
+function orgBoxSave(k){var v=orgRead("orgb-"+k),m=document.getElementById("orgb-"+k+"-m"),n=String(fm[k]||"").trim();if(!v.cat||!v.pref){m.style.color="var(--r)";m.textContent="カテゴリと"+(v.cat=="大学"?"学連":"都道府県")+"を選んでください";return}
+ m.textContent="登録中…";orgSave(n,v,function(){render()},function(e){m.style.color="var(--r)";m.textContent=e.message||"登録できませんでした";if(e.org){ORG.m[orgKey(n)]={n:n,c:e.org.c,p:e.org.p};render()}})}
+var orgInp0=inp;inp=function(k,ph){var h=orgInp0.apply(this,arguments);if(k=="sa"||k=="sb")h=h.replace('oninput="fm[\''+k+"']=this.value\"",'oninput="fm[\''+k+"']=this.value\" onchange=\"orgRef('"+k+"')\"")+'<div id="orgx-'+k+'">'+orgBox(k)+"</div>";return h};
+function orgRef(k){var x=document.getElementById("orgx-"+k);if(x)x.innerHTML=orgBox(k)}
+function orgGate(){if(!ORG.ok||CTX&&CTX.ro)return true;var own=fm.mine!="他チーム",ks=own?["sb"]:["sa","sb"],bad=null;ks.forEach(function(k){var n=String(fm[k]||"").trim();if(n&&!bad&&!orgGet(n)&&orgKey(n)!=orgKey(OUR))bad=n});
+ if(bad){alert("「"+bad+"」のカテゴリと都道府県（大学は学連）を選んで「この所属を登録」を押してください。");return false}return true}
+var orgMk0=mk;mk=function(){if(!orgGate())return;return orgMk0.apply(this,arguments)};
+var orgTg0=trGo;trGo=function(){if(!orgGate())return;return orgTg0.apply(this,arguments)};
+var orgTz0=tzGo;tzGo=function(){if(!orgGate())return;return orgTz0.apply(this,arguments)};

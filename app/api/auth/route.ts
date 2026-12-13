@@ -1,5 +1,6 @@
 import crypto from "node:crypto"
 import { pool } from "@/lib/db"
+import { orgKey, validOrg } from "@/lib/orgs"
 import { addFail, adminCode, clearFail, clientIp, ensureSchema, isLimited, mint, noStore, normCode, same } from "@/lib/auth"
 
 export const dynamic = "force-dynamic"
@@ -31,8 +32,14 @@ async function register(req: Request, body: any) {
     addFail(ip)
     return Response.json({ error: "そのコードは他のチームで使われています。別のコードにしてください" }, { status: 409, headers: noStore })
   }
+  const org = validOrg(body?.cat, body?.pref)
+  if (!org) return Response.json({ error: "カテゴリと、都道府県（大学は学連）を選んでください" }, { status: 400, headers: noStore })
   const id = crypto.randomBytes(5).toString("hex")
-  await pool.query("INSERT INTO st_teams (id, name, code) VALUES ($1, $2, $3)", [id, name, code])
+  await pool.query("INSERT INTO st_teams (id, name, code, cat, pref) VALUES ($1, $2, $3, $4, $5)", [id, name, code, org.cat, org.pref])
+  await pool.query(
+    "INSERT INTO st_orgs (k, name, cat, pref, by) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (k) DO NOTHING",
+    [orgKey(name), name, org.cat, org.pref, id],
+  )
   addFail(ip) // 作成回数も同じ上限（10分に10回）で制限する
   return Response.json(
     { role: "team", token: mint("t", id, code, body?.keep !== false), team: { id, name }, code },

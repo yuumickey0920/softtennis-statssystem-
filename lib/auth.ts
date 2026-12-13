@@ -71,6 +71,11 @@ export function ensureSchema(): Promise<void> {
         "CREATE TABLE IF NOT EXISTS st_teams (id text PRIMARY KEY, name text NOT NULL, code text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())",
       )
       await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS st_teams_code_idx ON st_teams (code)")
+      await pool.query("ALTER TABLE st_teams ADD COLUMN IF NOT EXISTS cat text")
+      await pool.query("ALTER TABLE st_teams ADD COLUMN IF NOT EXISTS pref text")
+      await pool.query(
+        "CREATE TABLE IF NOT EXISTS st_orgs (k text PRIMARY KEY, name text NOT NULL, cat text NOT NULL, pref text NOT NULL, by text, updated_at timestamptz NOT NULL DEFAULT now())",
+      )
       await pool.query(
         "CREATE TABLE IF NOT EXISTS st_coop (sid text PRIMARY KEY, owner text NOT NULL, name text NOT NULL, code text, j text NOT NULL, rev bigint NOT NULL DEFAULT 1, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now())",
       )
