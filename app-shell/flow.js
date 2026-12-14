@@ -1189,3 +1189,40 @@ var lzLs0=landSel;landSel=function(cur,fn){var h=lzLs0.apply(this,arguments),d=l
 
 /* 在学中（卒業していない・社会人でもない）の選手は、手動設定や出身にかかわらず現役側に置く */
 var ogIs0=ogIs;ogIs=function(k){var a=AL(k);if(obOwnKey(a)){var o=ogPf(a);if(o.lv&&o.lv!="社会人"&&!/卒業/.test(pfGr(o)||""))return false}return ogIs0.apply(this,arguments)};
+
+/* ===== トーナメント → 決勝リーグ（出場枠が多いときは、次の回戦の敗者の順位決定戦で決める） ===== */
+function cdLgPlan(N){var D=1;while(D*2<=N)D*=2;return{D:D,r:N-D}}
+function cdLgText(N){var p=cdLgPlan(N);if(!(N>=1))return"";return p.r>0?"出場"+N+"組: ベスト"+p.D+"の"+p.D+"組は直接進みます。残り"+p.r+"組は、ベスト"+p.D+"を決める回戦で負けた"+p.D+"組の順位決定戦（上位"+p.r+"組）で決めます。":"出場"+N+"組: ベスト"+p.D+"がそのまま進みます。"}
+function cdLgPrev(){var n=document.getElementById("cdlgn"),x=document.getElementById("cdlgx");if(n&&x)x.textContent=cdLgText(Math.round(+n.value)||0)}
+function cdLgFromTn(){var e=EVC(),G=lgG(e),T=e.tn,ti=T.i|0,sel=document.getElementById("cdlgsel"),N=Math.round(+(document.getElementById("cdlgn")||{}).value)||0;if(!(N>=2)){alert("出場する組数を2以上で入れてください");return}if(N>40)N=40;
+ var li=sel?+sel.value:-1,L=G.ls[li];if(!L){L=lgNew(G.ls.length);L.nm="決勝リーグ";G.ls.push(L)}
+ var pl=cdLgPlan(N),D=pl.D,r=pl.r,lk=[],i;
+ if(r>0){var src=T.ls[ti],nm=src.nm+" 順位決定戦",pi=-1;T.ls.forEach(function(z,j){if(z.nm==nm)pi=j});
+  if(pi<0){T.ls.push({nm:nm,kind:src.kind,n:Math.max(2,D),c:0,m:0,ent:[],res:{}});pi=T.ls.length-1;T.ls[pi].res={}}
+  var P=T.ls[pi];P.n=Math.max(2,D);P.lk=[];for(i=0;i<D;i++)P.lk.push({tn:ti,s:D+i});
+  for(i=0;i<D;i++)lk.push({tn:ti,s:i});for(i=0;i<r;i++)lk.push({tn:pi,s:i})}
+ else for(i=0;i<N;i++)lk.push({tn:ti,s:i});
+ L.lk=lk;while(L.t.length<N)L.t.push("");L.t.length=Math.max(2,N);L.r={};cdLkSync(e);sv();render()}
+var cdUI13=trUI;trUI=function(){var h=cdUI13.apply(this,arguments),e=EVC(),R=trR();if(!R||!e||!e.tn)return h;
+ var s='<div class="small" id="cdlgx" style="margin:4px 0">'+esc(cdLgText(4))+"</div>";
+ var a=h.indexOf('<div class="row" style="align-items:center"><span class="small">そのうち直接進めるのは');
+ if(a>=0){var b=h.indexOf("</div>",a)+6;h=h.slice(0,a)+s+h.slice(b);return h.replace('id="cdlgn" type="number" inputmode="numeric" value="4"','id="cdlgn" type="number" inputmode="numeric" value="4" oninput="cdLgPrev()"')}
+ if(!((e.lg&&e.lg.ls)||[]).length){var x='<h3>決勝リーグへ進む</h3><div class="small">このトーナメントの上位から、決勝リーグを作ります（試合が終わると名前が自動で入ります）。</div><div class="row" style="align-items:center"><span>出場</span><input id="cdlgn" type="number" inputmode="numeric" value="4" oninput="cdLgPrev()" style="width:4em;text-align:center"><span>組</span><button class="on" onclick="cdLgFromTn()">決勝リーグを作る</button></div>'+s,i=h.indexOf("<h3>出場者（名前と所属は別々に）</h3>");return i<0?h+x:h.slice(0,i)+x+h.slice(i)}
+ return h};
+/* ===== 進行表: 詰めずに空けて配置（空き行を下に出す／行の＋－） ===== */
+try{var cdGs=JSON.parse(localStorage.getItem("cdPS")||"null");if(cdGs&&cdGs.gap)cdPS.gap=1}catch(x){}
+function cdPSset(k,v){cdPS[k]=v;try{localStorage.setItem("cdPS",JSON.stringify({fin:cdPS.fin,ord:cdPS.ord,gap:cdPS.gap?1:0}))}catch(x){}render()}
+var cdPSb0=cdPSbar;cdPSbar=function(){var h=cdPSb0.apply(this,arguments);return h.replace('<div class="small" style="margin-top:8px">コート順','<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span>空けて配置</span><button class="'+(cdPS.gap?"on":"")+'" onclick="cdPSset(\'gap\','+(cdPS.gap?0:1)+')" style="min-width:64px">'+(cdPS.gap?"ON":"OFF")+'</button></div><div class="small">ONにすると、カードを動かせる空き行を下に出し、各行に「＋（空行を入れる）」「－（空行を詰める）」が出ます。</div><div class="small" style="margin-top:8px">コート順')};
+function cdCmPut(e,c,o){if(!c||!c.mk)return;var R=e.tn.ls[c.ti!=null?c.ti:(e.tn.i|0)];if(!R)return;R.cm=R.cm||{};var m=R.cm[c.mk];if(!m)R.cm[c.mk]={c:c.cn,o:o};else{m.c=c.cn;m.o=o}}
+function cdRowShift(gi,ri,d){var e=EVC(),g=cdGrids(e)[gi];if(!g||!g.ft||(CTX&&CTX.ro))return;
+ if(d<0&&g.rows[ri]&&g.rows[ri].c.some(function(c){return c.mk||String(c.t||"").trim()})){alert("カードがある行は詰められません");return}
+ g.rows.forEach(function(r,k){if(k<=ri&&!(d>0&&k==ri))return;r.c.forEach(function(c){if(c.mk)cdCmPut(e,c,c.o+d)})});
+ if(d>0)g.rows[ri].c.forEach(function(c){});cdBuildV(e,g.v||"",true);pgSel=null;sv();render()}
+var cdMv1=cdMove;cdMove=function(gi,ri,ci,gj,rj,cj){var e=EVC(),gs=cdGrids(e),g=gs[gi];
+ if(g&&g.ft&&gj==gi&&rj>=g.rows.length&&g.rows.length){var A=g.rows[ri]&&g.rows[ri].c[ci];if(!A||!A.mk)return;var lo=g.rows[g.rows.length-1].c[0].o;cdCmPut(e,Object.assign({},A,{cn:g.cols[cj]}),lo+(rj-g.rows.length+1));cdBuildV(e,g.v||"",true);pgSel=null;sv();render();return}
+ return cdMv1.apply(this,arguments)};
+var cdPC9=cdPgCards;cdPgCards=function(e,g){if(!cdPS.gap||!g.ft||!cdPS.fin||cdPS.ord!="m"||(CTX&&CTX.ro)||!g.rows.length)return cdPC9.apply(this,arguments);
+ var lo=g.rows[g.rows.length-1].c[0].o||g.rows.length,rows=g.rows.slice(),k;for(k=1;k<=2;k++)rows.push({l:String(g.rows.length+k),c:g.cols.map(function(cn){return{t:"",cn:cn,o:lo+k}})});
+ var g2=Object.assign({},g,{rows:rows,_src:g._src||g}),gi=cdGrids(e).indexOf(g._src||g),h=cdPC9(e,g2),n=0;
+ return h.replace(/(<th style="background:#2f3140;color:#fff;padding:8px;font-size:15px">)([^<]*)(<\/th>)/g,function(m,a,l,z){var ri=n++,real=ri<g.rows.length,blank=real?g.rows[ri].c.every(function(c){return!c.mk&&!String(c.t||"").trim()}):true;
+  return a+l+(real?'<div style="white-space:nowrap;margin-top:4px"><button style="padding:1px 7px;font-size:12px" title="この行の上に空行を入れる" onclick="cdRowShift('+gi+","+ri+',1)">＋</button>'+(blank?'<button style="padding:1px 7px;font-size:12px" title="この空行を詰める" onclick="cdRowShift('+gi+","+ri+',-1)">－</button>':"")+"</div>":'<div class="small" style="color:#ccc">空き</div>')+z})};
