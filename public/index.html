@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ST.stats</title>
+<title>ST.stats | ソフトテニス部 試合スコア記録・データ分析</title>
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f0efea;--card:#fff;--tx:#1b1b1b;--sub:#777;--a:#2a5aa8;--b:#c0392b;--ac:#3f8a45;--bd:#e0ddd4;--g:#3f8a45;--r:#d9534f}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171917;--card:#222622;--tx:#ecf0ea;--sub:#98a398;--a:#6c9ae6;--b:#ee7a6c;--ac:#58b062;--bd:#343a34;--g:#58b062;--r:#e5675f}}
@@ -28,7 +28,7 @@ label,.small{font-size:12px;color:var(--sub)}.row{display:flex;gap:7px}.row>*{fl
 .rk{display:flex;align-items:center;gap:10px}.rk .n{width:30px;height:30px;border-radius:50%;background:var(--bd);display:flex;align-items:center;justify-content:center;font-weight:700}.rk .big{font-size:26px;font-weight:800;margin-left:auto}
 .stt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}.stt b{display:block;font-size:20px}
 .sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:5px;border-bottom:1px solid var(--bd);text-align:center}
-</style><meta name="description" content="ソフトテニスの試合スコア記録・データ分析アプリ">
+</style><meta name="description" content="学校のソフトテニス部向けの試合スコア記録・データ分析アプリ。選手や指導者が、試合結果の記録、成績の集計、練習の振り返りに使います。">
 <meta name="theme-color" content="#111111">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
@@ -44,9 +44,30 @@ input::-webkit-datetime-edit{padding:0}
 .row>*{min-width:0}
 .card{overflow:hidden}
 </style>
+<script>document.documentElement.classList.add('js')</script>
+<style>
+#site-about{max-width:520px;margin:8px auto 40px;padding:0 20px;font-size:13px;line-height:1.8;opacity:.75}
+#site-about h1{font-size:15px;margin:0 0 6px}
+#site-about h2{font-size:13px;margin:14px 0 4px}
+#site-about p{margin:0}
+#site-about ul{margin:0;padding-left:1.4em}
+html.js body:not(:has(#v #lb)) #site-about{display:none}
+</style>
 </head><body>
 <header id="hd">🎾 ST.stats <span class="small" id="sv"></span></header><div id="mb"></div><div id="mp"></div>
-<div id="tb"></div><div id="eb"></div><main id="v"></main>
+<div id="tb"></div><div id="eb"></div><main id="v"></main><section id="site-about">
+<h1>ST.stats｜ソフトテニスの試合スコア記録・データ分析</h1>
+<p>ST.statsは、学校のソフトテニス部（部活動）の選手・指導者向けのスポーツアプリです。試合のポイントやスコアを記録し、結果とデータをチームで振り返ることができます。</p>
+<h2>できること</h2>
+<ul>
+<li>ソフトテニスの試合のスコア記録</li>
+<li>選手・ペアごとの成績集計</li>
+<li>試合データの分析と振り返り</li>
+<li>大会・練習試合の結果管理</li>
+</ul>
+<h2>ご利用について</h2>
+<p>チームのデータを守るため、記録や分析の画面はチームコードでのログインが必要です。</p>
+</section>
 <script>
 var SH=["サービス","レシーブ","ストローク","ボレー","スマッシュ","ロブ","カット(ツイスト)","トップ","ダイレクト","その他"],HD=["フォア","バック"],CR=["クロス","逆クロス","右ストレート","左ストレート","センター","ネットイン"],MM=["ネット","サイドアウト","バックアウト","チップ","ダブルフォールト","その他"],RC=["クロス","逆クロス","右ストレート","左ストレート","センター","ロブ"],RO=["後衛","前衛"];
 var OUR="高田高校",pe=null,lg=null,rvo=null,pfe=null,pq="",psc="",ppk=null,spk=null,ov=false,rg=0,sm=0,SK=["フラット","スライス","カット(ショルダー)","カット(アンダー)","ツイスト"],DB=null,last={},tomb={},ready=0,ft=null,ed=null,sty=null,pm=0,ar=false,fm={},cl={},rf="",rtD="",db={ev:[],ms:[]},eid=null,mid=null,tb=0,sc="ev",rm=0,rt=0,rl=-1,spl=null,sch=null,nc=null,rv=0,cf=null,sg=0;

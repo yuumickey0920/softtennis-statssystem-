@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { addSiteAbout } from './site-about.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const src = process.argv[2]
@@ -38,6 +39,8 @@ html = html.slice(0, bi) + '\n' + team + html.slice(bi)
 const end = html.lastIndexOf('</script>')
 if (end < 0) fail('</script> not found')
 html = html.slice(0, end) + cloud + html.slice(end)
+
+html = addSiteAbout(html)
 
 writeFileSync(join(root, 'public/index.html'), html)
 console.log('public/index.html updated (' + html.length + ' bytes)')
