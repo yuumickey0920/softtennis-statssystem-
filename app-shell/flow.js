@@ -568,7 +568,7 @@ function cdSlotsA(R,sh){var nl=Math.max(0,sh.l[1]-sh.l[0]+1),nr=Math.max(0,sh.r[
  var ix=[sh.l[0]-1,sh.r[0]-1];for(i=0;i<T;i++){if(sl[i]===-1)continue;var h=i<P?0:1;sl[i]=ix[h]++}
  var seed={};pos.forEach(function(p){if(sl[p]>=0)seed[sl[p]]=lab[p]});
  return{sl:sl,seed:seed,P:T,pos:pos}}
-function cdSubN(e,R){return R.kind=="団体"?Math.max(1,cdKinds(e).length):1}
+function cdSubN(e,R){return R.kind=="団体"?Math.max(1,cdKinds(e,R).length):1}
 function cdAuto(){var e=EVC(),R=trR();if(!e||!R)return;var ms=cdAllMs(e,R),NS=R.sheets?R.sheets.length:0,by={},i,d,rn=cdRn(ms,R),tot=Math.max.apply(null,rn.concat([1])),nd=e.pds&&e.pds.length?e.pds.length:1;
  ms.forEach(function(z,j){by[z.key]=z;z.pre=z.key.split(":").length>1?z.key.split(":")[0]+":":"";z.dy=cdDayOf(R,rn[j],nd,tot)});
  ms.forEach(function(z){z.nx=null;var rr=z.r+1,kk=z.k>>1;while(z.C.lv[rr]){var q=z.pre+rr+"-"+kk;if(by[q]){z.nx=q;break}rr++;kk>>=1}});
@@ -847,7 +847,7 @@ function cdBuildV(e,V,quiet){
   if(D.mo>0)for(o=D.mn;o<=D.mo;o++){var r={l:String(o-D.mn+1),c:[]};
    for(j=0;j<cs.length;j++){var z=D.cells[o+","+j];
     if(z){var c={t:cdSide(z.C,z.r,z.k,0)+" vs "+cdSide(z.C,z.r,z.k,1),mk:z.sk,ti:z.ti,cat:cdInfo(z,z.R).cat,rdn:cdInfo(z,z.R).rdn};
-     if(z.sub!=null){c.cd=codes[z.sub]||"";c.sb=z.sub;var pl=(z.o.sa||0)+(z.o.sb||0);if(z.o.w!=null&&z.o.sa!=null&&pl<z.ns&&z.sub>=pl){c.t="BYE";c.by=1}}
+     if(z.sub!=null){c.cd=cdCodes(cdKinds(e,z.R))[z.sub]||"";c.sb=z.sub;var pl=(z.o.sa||0)+(z.o.sb||0);if(z.o.w!=null&&z.o.sa!=null&&pl<z.ns&&z.sub>=pl){c.t="BYE";c.by=1}}
      if(old[z.ti+"|"+z.sk])c.p=old[z.ti+"|"+z.sk];c.cn=cs[j];c.o=o;r.c.push(c)}
     else r.c.push({t:"",cn:cs[j],o:o})}
    rows.push(r)}
@@ -1270,3 +1270,14 @@ var cdLgV0=vLg;vLg=function(){var h=cdLgV0.apply(this,arguments),e=EVC();if(!e||
 var cdPk1=pgPick;pgPick=function(ri,ci){var e=EVC(),g=e&&pgG(e),c=g&&g.rows[ri]&&g.rows[ri].c[ci];
  if(c&&c.mk&&typeof c.ti!="string"&&e.lg&&e.lg.ls){var R=cdRof(e,c.ti!=null?c.ti:(e.tn.i|0)),fl=cdLgAll(e);if(R&&R.lk&&R.lk.some(Boolean)&&fl.some(function(L){return!cdLgDone(L)})){alert("予選リーグが全試合終わってから、決勝・順位トーナメントを始めます。\n（リーグの結果が全部入ると、始められます）");return}}
  return cdPk1.apply(this,arguments)};
+
+
+/* ===== 団体戦の形式をドローごとに選ぶ（複単複＝D1・S1・D2／全部ダブルス＝D1・D2・D3 など） ===== */
+var cdKd0=cdKinds;cdKinds=function(e,R){var f=R&&R.fk?String(R.fk).toUpperCase().replace(/[^DS]/g,""):"";if(f)return f.toLowerCase().split("");return cdKd0.apply(this,arguments)};
+function cdFkSet(v){var e=EVC(),R=trR();if(!e||!R)return;v=String(v||"").toUpperCase().replace(/[^DS]/g,"");if(v)R.fk=v;else delete R.fk;var n=cdSubN(e,R);
+ Object.keys(R.cm||{}).forEach(function(k){var m=R.cm[k];if(k.indexOf("#")>0){var q=+k.split("#")[1];if(q>=n)delete R.cm[k];return}if(m&&m.n>0&&n>1)m.n=n});
+ sv();render()}
+var cdUI15=trUI;trUI=function(){var h=cdUI15.apply(this,arguments),e=EVC(),R=trR();if(!R||!e||R.kind!="団体"||CTX&&CTX.ro)return h;
+ var cur=cdKinds(e,R).map(function(k){return k.toUpperCase()}).join(""),pr=[["DSD","複単複（D1・S1・D2）"],["DDD","ダブルスのみ3本（D1・D2・D3）"],["DD","ダブルス2本（D1・D2）"],["DSDSD","複単複単複（D1・S1・D2・S2・D3）"],["SDS","単複単（S1・D1・S2）"]];
+ var x='<h3>団体戦の形式（進行表の表示が変わります）</h3><div class="ch">'+pr.map(function(q){return'<button class="'+(cur==q[0]?"on":"")+'" onclick="cdFkSet(\''+q[0]+'\')">'+q[1]+"</button>"}).join("")+'</div><label>自由に指定（D=ダブルス S=シングルス。例 DSDSD）</label><input value="'+esc(cur)+'" onchange="cdFkSet(this.value)">';
+ var a=h.indexOf("<h3>出場者（名前と所属は別々に）</h3>");return a<0?h+x:h.slice(0,a)+x+h.slice(a)};
