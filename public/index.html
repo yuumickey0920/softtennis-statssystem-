@@ -3628,6 +3628,7 @@ function cdInfo(z,R){var N=R.sheets?R.sheets.length:0;return{cat:R.nm,rdn:(N>1&&
 function cdBuildV(e,V,quiet){
  var gs=cdGrids(e),nd=e.pds&&e.pds.length?e.pds.length:1,codes=cdCodes(cdKinds(e)),cur=(e.tn&&e.tn.i)|0,mem=[];
  e.tn.ls.forEach(function(R,ti){if(R.cm&&Object.keys(R.cm).length)mem.push({R:R,ti:ti})});
+ ((e.lg&&e.lg.ls)||[]).forEach(function(L,g){if(L.cm&&Object.keys(L.cm).length)mem.push({R:L,ti:"L"+g})});
  var old={};gs.forEach(function(g){g.rows.forEach(function(r){r.c.forEach(function(c){if(c.mk&&c.p)old[(c.ti!=null?c.ti:cur)+"|"+c.mk]=c.p})})});
  var days=[],d,names=[];
  for(d=0;d<nd;d++){var nm=[];mem.forEach(function(M){if(cdVnOf(M.R,d)!=V)return;cdClD(M.R,d).forEach(function(n){if(nm.indexOf(n)<0)nm.push(n)})});names.push(nm);days.push({mo:0,mn:1e9,cells:{}})}
@@ -3662,12 +3663,12 @@ function cdVenSw(v){var e=EVC(),cur=e.vn||"";if(!e||v==cur)return;e.vx=e.vx||{};
 var cdMv0=cdMove;
 cdMove=function(gi,ri,ci,gj,rj,cj){var e=EVC(),gs=cdGrids(e),g=gs[gi],h=gs[gj];if(!g||g!==h||(ri==rj&&ci==cj))return cdMv0.apply(this,arguments);
  if(!g.ft)return cdMv0.apply(this,arguments);var A=g.rows[ri]&&g.rows[ri].c[ci],B=g.rows[rj]&&g.rows[rj].c[cj];if(!A||!B)return;
- var Rof=function(c){return e.tn.ls[c.ti!=null?c.ti:((e.tn.i|0))]},put=function(cell,dst){if(!cell||!cell.mk)return;var R=Rof(cell);if(!R||!R.cm)return;var k=cell.mk,m=R.cm[k];if(!m)R.cm[k]={c:dst.cn,o:dst.o};else{m.c=dst.cn;m.o=dst.o}};
+ var Rof=function(c){return cdRof(e,c.ti!=null?c.ti:(e.tn.i|0))},put=function(cell,dst){if(!cell||!cell.mk)return;var R=Rof(cell);if(!R||!R.cm)return;var k=cell.mk,m=R.cm[k];if(!m)R.cm[k]={c:dst.cn,o:dst.o};else{m.c=dst.cn;m.o=dst.o}};
  var ca={cn:A.cn,o:A.o},cb={cn:B.cn,o:B.o};if(A.mk)put(A,cb);if(B.mk)put(B,ca);cdBuildV(e,g.v||"",true);pgSel=null;sv();render()};
 /* 試合が決まったら「第◯試合の勝者」を実際の名前にする */
 var cdLvD=1,cdGr1=cdGrids;
 function cdLive(e){if(!e||!e.tn||!e.tn.ls)return;var memo={};
- cdGr1(e).forEach(function(g){if(!g.ft)return;g.rows.forEach(function(r){r.c.forEach(function(c){if(!c.mk||c.by)return;var ti=c.ti!=null?c.ti:(e.tn.i|0),R=e.tn.ls[ti];if(!R)return;
+ cdGr1(e).forEach(function(g){if(!g.ft)return;g.rows.forEach(function(r){r.c.forEach(function(c){if(!c.mk||c.by)return;var ti=c.ti!=null?c.ti:(e.tn.i|0),R=cdRof(e,ti);if(!R)return;
   if(!memo[ti]){var mm={};try{cdAllMs(e,R).forEach(function(z){mm[z.key]=z})}catch(x){}memo[ti]=mm}
   var z=memo[ti][String(c.mk).split("#")[0]];if(z){var t=cdSide(z.C,z.r,z.k,0)+" vs "+cdSide(z.C,z.r,z.k,1);if(t!=c.t)c.t=t;var f=cdInfo(z,R);c.cat=f.cat;c.rdn=f.rdn}})})})}
 cdGrids=function(e){if(cdLvD){cdLvD=0;try{cdLive(e)}catch(x){}}return cdGr1(e)};
@@ -4008,7 +4009,7 @@ var cdUI13=trUI;trUI=function(){var h=cdUI13.apply(this,arguments),e=EVC(),R=trR
 try{var cdGs=JSON.parse(localStorage.getItem("cdPS")||"null");if(cdGs&&cdGs.gap)cdPS.gap=1}catch(x){}
 function cdPSset(k,v){cdPS[k]=v;try{localStorage.setItem("cdPS",JSON.stringify({fin:cdPS.fin,ord:cdPS.ord,gap:cdPS.gap?1:0}))}catch(x){}render()}
 var cdPSb0=cdPSbar;cdPSbar=function(){var h=cdPSb0.apply(this,arguments);return h.replace('<div class="small" style="margin-top:8px">コート順','<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span>空けて配置</span><button class="'+(cdPS.gap?"on":"")+'" onclick="cdPSset(\'gap\','+(cdPS.gap?0:1)+')" style="min-width:64px">'+(cdPS.gap?"ON":"OFF")+'</button></div><div class="small">ONにすると、カードを動かせる空き行を下に出し、各行に「＋（空行を入れる）」「－（空行を詰める）」が出ます。</div><div class="small" style="margin-top:8px">コート順')};
-function cdCmPut(e,c,o){if(!c||!c.mk)return;var R=e.tn.ls[c.ti!=null?c.ti:(e.tn.i|0)];if(!R)return;R.cm=R.cm||{};var m=R.cm[c.mk];if(!m)R.cm[c.mk]={c:c.cn,o:o};else{m.c=c.cn;m.o=o}}
+function cdCmPut(e,c,o){if(!c||!c.mk)return;var R=cdRof(e,c.ti!=null?c.ti:(e.tn.i|0));if(!R)return;R.cm=R.cm||{};var m=R.cm[c.mk];if(!m)R.cm[c.mk]={c:c.cn,o:o};else{m.c=c.cn;m.o=o}}
 function cdRowShift(gi,ri,d){var e=EVC(),g=cdGrids(e)[gi];if(!g||!g.ft||(CTX&&CTX.ro))return;
  if(d<0&&g.rows[ri]&&g.rows[ri].c.some(function(c){return c.mk||String(c.t||"").trim()})){alert("カードがある行は詰められません");return}
  g.rows.forEach(function(r,k){if(k<=ri&&!(d>0&&k==ri))return;r.c.forEach(function(c){if(c.mk)cdCmPut(e,c,c.o+d)})});
@@ -4038,6 +4039,32 @@ function cdLkUI(e,R){var G=(e.lg&&e.lg.ls)||[];if(!G.length||CTX&&CTX.ro)return"
   rows+='<div class="row" style="align-items:center;margin:3px 0"><span style="min-width:2.2em;text-align:right">'+(i+1)+'</span><select style="flex:1;min-width:0'+(dup[cur]?";border:2px solid #d9605a":"")+'" onchange="cdLkSet('+i+',this.value)">'+opt+'</select><span class="small" style="min-width:5em;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(nm)+"</span></div>"}
  return'<h3>リーグ順位の割り当て（組み合わせを変える）</h3><div class="small">出場番号ごとに、どのリーグの何位が入るかを選びます。リーグの順位が決まると、名前が自動で入ります。'+(Object.keys(dup).length?'<b style="color:#d9605a">　同じ順位が2か所に入っています。</b>':"")+"</div>"+rows};
 var cdUI14=trUI;trUI=function(){var h=cdUI14.apply(this,arguments),e=EVC(),R=trR();if(!R||!e)return h;var x=cdLkUI(e,R);if(!x)return h;var a=h.indexOf("<h3>出場者（名前と所属は別々に）</h3>");return a<0?h+x:h.slice(0,a)+x+h.slice(a)};
+
+/* ===== リーグ戦も進行表に入れる（予選リーグが全部終わってから、決勝・順位トーナメントを始める） ===== */
+function cdRof(e,ti){if(typeof ti=="string"&&ti.charAt(0)=="L")return(e.lg&&e.lg.ls||[])[+ti.slice(1)]||null;return e.tn&&e.tn.ls?e.tn.ls[ti]:null}
+function cdIsLg(R){return!!(R&&Array.isArray(R.t)&&R.r!==undefined&&!R.sheets&&R.n==null)}
+function cdLgMs(L){var n=L.t.length,ts=[],i;for(i=0;i<n;i++)ts.push(i);if(n%2)ts.push(-1);var m=ts.length,RR=m-1,out=[],no=0,r,k;
+ for(r=0;r<RR;r++){for(k=0;k<m/2;k++){var a=ts[k],b=ts[m-1-k];if(a>=0&&b>=0){var x=Math.min(a,b),y=Math.max(a,b);out.push({key:x+"-"+y,C:{lg:1,L:L,R:RR,pair:[x,y]},r:r,k:out.length,o:{no:++no,w:null,sa:null,sb:null,a:x,b:y},si:null})}}ts.splice(1,0,ts.pop())}
+ return out}
+var cdAM0=cdAllMs;cdAllMs=function(e,R){return cdIsLg(R)?cdLgMs(R):cdAM0.apply(this,arguments)};
+var cdSd0=cdSide;cdSide=function(C,r,k,s){if(C&&C.lg){var q=C.pair[s],nm=String(C.L.t[q]||"").trim();return nm||("チーム"+(q+1))}return cdSd0.apply(this,arguments)};
+var cdIf0=cdInfo;cdInfo=function(z,R){if(z&&z.C&&z.C.lg)return{cat:R.nm,rdn:"第"+(z.r+1)+"節（第"+z.o.no+"試合）"};return cdIf0.apply(this,arguments)};
+function cdLgDone(L){var n=L.t.length,i,j;for(i=0;i<n;i++)for(j=i+1;j<n;j++){var c=null;try{c=lgGet(L,i,j)}catch(x){}if(!c||c[0]==null||c[1]==null)return false}return true}
+function cdLgAll(e){var a=((e.lg&&e.lg.ls)||[]).filter(function(L){return L.pg&&L.cm&&Object.keys(L.cm).length});return a}
+function cdLgPgSet(li,v){var e=EVC(),L=lgG(e).ls[li];L.pg=v?1:0;sv();render()}
+function cdLgCl(v){var e=EVC();lgG(e).ls.forEach(function(L){L.cl=v});sv();render()}
+function cdLgAuto(){var e=EVC(),G=lgG(e),fl=G.ls.filter(function(L){return L.pg});if(!fl.length){alert("進行表に入れるリーグを選んでください");return}
+ var cs=cdCl(fl[0]),all=[];G.ls.forEach(function(L){L.cm=undefined;delete L.cm});
+ fl.forEach(function(L,g){cdLgMs(L).forEach(function(z){all.push({L:L,z:z})})});all.sort(function(a,b){return a.z.r-b.z.r||G.ls.indexOf(a.L)-G.ls.indexOf(b.L)||a.z.k-b.z.k});
+ var mx=0;all.forEach(function(x,i){x.L.cm=x.L.cm||{};var o=Math.floor(i/cs.length)+1;x.L.cm[x.z.key]={c:cs[i%cs.length],o:o};mx=Math.max(mx,o)});
+ /* リーグのあとに、リーグとつながるトーナメントを並べる */
+ (e.tn&&e.tn.ls||[]).forEach(function(R){if(!R.lk||!R.lk.some(Boolean)||!R.cm)return;var ks=Object.keys(R.cm);if(!ks.length)return;var mn=Math.min.apply(null,ks.map(function(k){return R.cm[k].o||1})),d=mx+1-mn;ks.forEach(function(k){R.cm[k].o=(R.cm[k].o||1)+d})});
+ try{cdBuildAll(e,true)}catch(x){}sv();render()}
+var cdLgV0=vLg;vLg=function(){var h=cdLgV0.apply(this,arguments),e=EVC();if(!e||CTX&&CTX.ro)return h;var G=lgG(e);if(!G.ls.length)return h;
+ var x='<div class="card" style="margin-top:10px"><b>🗓 リーグ戦を進行表に入れる</b><div class="small" style="margin:4px 0">入れるリーグを選んで「自動で割り振る」を押すと、総当たりの試合が進行表に並びます。予選リーグとつながるトーナメントは、リーグの全試合のあとに並びます（リーグが全部終わるまで、トーナメントの試合は始められません）。</div>'+G.ls.map(function(L,i){return'<label style="display:flex;align-items:center;gap:8px;margin:4px 0"><input type="checkbox" '+(L.pg?"checked ":"")+'onchange="cdLgPgSet('+i+',this.checked)" style="width:22px;height:22px"><span>'+esc(L.nm)+"（"+L.t.length+"チーム・"+(L.t.length*(L.t.length-1)/2)+"試合）</span></label>"}).join("")+'<div class="row" style="align-items:center;margin-top:6px"><span class="small">コート</span><input value="'+esc(String(G.ls[0].cl||"A,B,C,D"))+'" onchange="cdLgCl(this.value)" placeholder="A,B,C,D" style="flex:1"></div><div class="row" style="margin-top:6px"><button class="on" onclick="cdLgAuto()">自動で割り振って進行表に反映</button></div></div>';return h+x};
+var cdPk1=pgPick;pgPick=function(ri,ci){var e=EVC(),g=e&&pgG(e),c=g&&g.rows[ri]&&g.rows[ri].c[ci];
+ if(c&&c.mk&&typeof c.ti!="string"&&e.lg&&e.lg.ls){var R=cdRof(e,c.ti!=null?c.ti:(e.tn.i|0)),fl=cdLgAll(e);if(R&&R.lk&&R.lk.some(Boolean)&&fl.some(function(L){return!cdLgDone(L)})){alert("予選リーグが全試合終わってから、決勝・順位トーナメントを始めます。\n（リーグの結果が全部入ると、始められます）");return}}
+ return cdPk1.apply(this,arguments)};
 
 boot();
 function cloudDB(){
