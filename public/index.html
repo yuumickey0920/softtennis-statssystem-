@@ -4022,6 +4022,23 @@ var cdPC9=cdPgCards;cdPgCards=function(e,g){if(!cdPS.gap||!g.ft||!cdPS.fin||cdPS
  return h.replace(/(<th style="background:#2f3140;color:#fff;padding:8px;font-size:15px">)([^<]*)(<\/th>)/g,function(m,a,l,z){var ri=n++,real=ri<g.rows.length,blank=real?g.rows[ri].c.every(function(c){return!c.mk&&!String(c.t||"").trim()}):true;
   return a+l+(real?'<div style="white-space:nowrap;margin-top:4px"><button style="padding:1px 7px;font-size:12px" title="この行の上に空行を入れる" onclick="cdRowShift('+gi+","+ri+',1)">＋</button>'+(blank?'<button style="padding:1px 7px;font-size:12px" title="この空行を詰める" onclick="cdRowShift('+gi+","+ri+',-1)">－</button>':"")+"</div>":'<div class="small" style="color:#ccc">空き</div>')+z})};
 
+/* ===== 予選リーグ → 決勝（順位）トーナメント: 「◯◯リーグ◯位」を出場番号ごとに自由に割り当てる ===== */
+function cdLkVal(q){return!q?"":q.tn!=null?"t":q.g+":"+q.r}
+function cdLkSet(i,v){var e=EVC(),R=trR();if(!R||!e||v=="t")return;R.lk=R.lk||[];while(R.lk.length<=i)R.lk.push(null);
+ if(v==="")R.lk[i]=null;else{var p=v.split(":");R.lk[i]={g:+p[0],r:+p[1]}}
+ R.ent=R.ent||[];if(!R.lk[i]&&String(R.ent[i]||"").match(/(リーグ\d+位|優勝|準優勝|敗者\d*)$/))R.ent[i]="";
+ try{cdLkSync(e)}catch(x){}sv();render()}
+function cdLkInit(){var R=trR();if(!R)return;R.lk=[];var n=Math.max(2,R.n|0),i;for(i=0;i<n;i++)R.lk.push(null);sv();render()}
+function cdLkUI(e,R){var G=(e.lg&&e.lg.ls)||[];if(!G.length||CTX&&CTX.ro)return"";
+ if(!R.lk)return'<div class="small" style="margin:6px 0"><button onclick="cdLkInit()">リーグ順位を、出場番号ごとに自分で割り当てる</button></div>';
+ var n=Math.max(R.lk.length,R.n|0),i,rows="",seen={},dup={};R.lk.forEach(function(q){var v=cdLkVal(q);if(v&&v!="t"){if(seen[v])dup[v]=1;seen[v]=1}});
+ for(i=0;i<n;i++){var q=R.lk[i]||null,cur=cdLkVal(q),opt='<option value="">手入力（連携しない）</option>',nm=String((R.ent||[])[i]||"");
+  G.forEach(function(L,g){var m=Math.max(L.t.length,2),r;for(r=1;r<=m;r++){var v=g+":"+r;opt+='<option value="'+v+'"'+(cur==v?" selected":"")+">"+esc(L.nm)+r+"位</option>"}});
+  if(cur=="t")opt+='<option value="t" selected>トーナメントの勝ち上がり（そのまま）</option>';
+  rows+='<div class="row" style="align-items:center;margin:3px 0"><span style="min-width:2.2em;text-align:right">'+(i+1)+'</span><select style="flex:1;min-width:0'+(dup[cur]?";border:2px solid #d9605a":"")+'" onchange="cdLkSet('+i+',this.value)">'+opt+'</select><span class="small" style="min-width:5em;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(nm)+"</span></div>"}
+ return'<h3>リーグ順位の割り当て（組み合わせを変える）</h3><div class="small">出場番号ごとに、どのリーグの何位が入るかを選びます。リーグの順位が決まると、名前が自動で入ります。'+(Object.keys(dup).length?'<b style="color:#d9605a">　同じ順位が2か所に入っています。</b>':"")+"</div>"+rows};
+var cdUI14=trUI;trUI=function(){var h=cdUI14.apply(this,arguments),e=EVC(),R=trR();if(!R||!e)return h;var x=cdLkUI(e,R);if(!x)return h;var a=h.indexOf("<h3>出場者（名前と所属は別々に）</h3>");return a<0?h+x:h.slice(0,a)+x+h.slice(a)};
+
 boot();
 function cloudDB(){
  var subs={ms:[],ev:[],cfg:[]},rev="0",busy=false,timer=null,failed=false;
