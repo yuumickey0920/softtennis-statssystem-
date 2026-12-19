@@ -157,8 +157,8 @@ function tzSlotNames(S,i){var T=S.T;if(!S.F.wn)return tzPlanNames(T,i);
  return{a:pa,b:pb}}
 function tzRow(S,s){var T=S.T,m=s.m,lab=tzLab({f:T.f,sl:T.sl,i:s.i}),pl="",right="";
  if(m){var sd=tzSides(m,T),w=tzSideWin(m,T);pl=esc(tzNm(sd.a))+' <span class="small">vs</span> '+esc(tzNm(sd.b));
-  if(s.st=="done")right='<b style="color:var(--'+(w==1?"a":"b")+')">'+(w==1?"○":"●")+" "+sd.ga+"-"+sd.gb+"</b> "+tzBtn("詳細","tzOpenM(\\'"+m.id+"\\')")+" "+delB(m.id);
-  else right='<span class="small">試合中 '+sd.ga+"-"+sd.gb+"</span> "+tzBtn("▶ 入力","tzOpenM(\\'"+m.id+"\\')","on")+" "+delB(m.id)}
+  if(s.st=="done")right='<b style="color:var(--'+(w==1?"a":"b")+')">'+(w==1?"○":"●")+" "+sd.ga+"-"+sd.gb+"</b> "+tzBtn("詳細","tzOpenM('"+m.id+"')")+" "+delB(m.id);
+  else right='<span class="small">試合中 '+sd.ga+"-"+sd.gb+"</span> "+tzBtn("▶ 入力","tzOpenM('"+m.id+"')","on")+" "+delB(m.id)}
  else{var p=tzPlanNames(T,s.i);pl='<span class="small">'+(tzNm(p.a)||tzNm(p.b)?esc(tzNm(p.a)||"未定")+" vs "+esc(tzNm(p.b)||"未定"):"オーダー未入力")+"</span>";
   right=s.st=="skip"?'<span class="small">不要</span> '+tzBtn("実施","tzSlotOpen("+s.i+")"):tzBtn("開始","tzSlotOpen("+s.i+")","on")}
  return'<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;border-top:1px solid var(--bd);padding:7px 0"><div style="min-width:0"><b>'+esc(lab)+(T.sl[s.i]&&!S.F.wn?' <span class="small">'+(T.sl[s.i].k=="s"?"シングルス":"ダブルス")+"</span>":"")+'</b><div style="font-size:13px">'+pl+'</div></div><div style="text-align:right;white-space:nowrap">'+right+"</div></div>"}
