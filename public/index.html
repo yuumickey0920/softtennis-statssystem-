@@ -3702,9 +3702,10 @@ var cdDS0=cdDaySw;cdDaySw=function(i){cdDS0.apply(this,arguments);var e=EVC();if
 
 /* シードごとの「1回戦で戦う2ペア」を細かく指定 */
 function cdSpDef(R,sh,seed){try{var S=cdSlots(R,sh),p=S.sl.indexOf(seed-1);if(p<0)return[0,0];var b=(p>>2)<<2,o=(p&2)?0:2,a=S.sl[b+o],c=S.sl[b+o+1];return[a>=0?a+1:0,c>=0?c+1:0]}catch(x){return[0,0]}}
-function cdSpUI(L){var sh=L._sh,R=L._r;if(!sh||!sh.sn||!sh.sn.length)return"";var I='type="number" inputmode="numeric" style="width:4.2em;text-align:center;margin:0;padding:6px"';
+function cdSpUI(L){return cdSpUI0(L)+cdPrUI(L)}
+function cdSpUI0(L){var sh=L._sh,R=L._r;if(!sh||!sh.sn||!sh.sn.length)return"";var I='type="number" inputmode="numeric" style="width:4.2em;text-align:center;margin:0;padding:6px"';
  return'<details style="margin-top:6px"><summary class="small">シードと戦う1回戦の2ペアを細かく指定（空欄＝自動）</summary>'+sh.sn.map(function(n){var d=cdSpDef(R,sh,n),q=(sh.sp&&sh.sp[n])||[];
-  return'<div class="row" style="align-items:center;margin-top:4px"><span style="min-width:5em">'+n+'番シード</span><span class="small">1回戦</span><input '+I+' value="'+(q[0]||"")+'" placeholder="'+(d[0]||"")+'" onchange="cdSpSet('+n+',0,this.value)"><span>と</span><input '+I+' value="'+(q[1]||"")+'" placeholder="'+(d[1]||"")+'" onchange="cdSpSet('+n+',1,this.value)"><span class="small">の勝者と対戦</span></div><label class="small" style="display:flex;align-items:center;gap:6px;margin:2px 0 4px 5em"><input type="checkbox" '+((sh.r2&&sh.r2[n])?"checked ":"")+'onchange="cdR2Set('+n+',this.checked)" style="width:20px;height:20px;margin:0">この2ペアの初戦を「2回戦」として扱う</label>'}).join("")+"</details>"}
+  return'<div class="row" style="align-items:center;margin-top:4px"><span style="min-width:5em">'+n+'番シード</span><span class="small">1回戦</span><input '+I+' value="'+(q[0]||"")+'" placeholder="'+(d[0]||"")+'" onchange="cdSpSet('+n+',0,this.value)"><span>と</span><input '+I+' value="'+(q[1]||"")+'" placeholder="'+(d[1]||"")+'" onchange="cdSpSet('+n+',1,this.value)"><span class="small">の勝者と対戦</span></div>'}).join("")+"</details>"}
 function cdSpSet(seed,i,v){var L=trL();if(!L||!L._sh)return;var sh=L._sh;sh.sp=sh.sp||{};var d=cdSpDef(L._r,sh,seed),q=sh.sp[seed]||[0,0];q=[q[0]||0,q[1]||0];q[i]=Math.round(+v)||0;
  if(!q[0]&&!q[1])delete sh.sp[seed];else{if(!q[0])q[0]=d[0];if(!q[1])q[1]=d[1];sh.sp[seed]=q}sh.res={};L._r.ures={};trS=null;sv();render()}
 
@@ -4087,13 +4088,27 @@ var cdPI0=inp;inp=function(k,ph){var h=cdPI0.apply(this,arguments);if(!/^[ab][01
  return h.replace("<input ",'<input list="'+id+'" autocomplete="off" ')+'<datalist id="'+id+'">'+pool.map(function(q){return'<option value="'+esc(q.n)+'" label="'+esc(q.s)+'">'}).join("")+"</datalist>"};
 
 
-/* ===== シードの相手になる2ペアの初戦を「2回戦」扱いにする ===== */
-function cdR2Set(n,v){var L=trL();if(!L||!L._sh)return;var sh=L._sh;sh.r2=sh.r2||{};if(v)sh.r2[n]=1;else delete sh.r2[n];if(!Object.keys(sh.r2).length)delete sh.r2;sv();render()}
-function cdR2Is(R,z){try{if(!R||!R.sheets||z.r!==0||!z.C||z.C.lg)return false;var sh=R.sheets[z.si||0];if(!sh||!sh.r2)return false;var A=cdSide(z.C,0,z.k,0),B=cdSide(z.C,0,z.k,1);
- return Object.keys(sh.r2).some(function(n){var q=(sh.sp&&sh.sp[n])||cdSpDef(R,sh,+n);if(!q||!q[0]||!q[1])return false;var x=R.ent[q[0]-1],y=R.ent[q[1]-1];if(!x||!y)return false;
-  var has=function(t,nm){return String(t).indexOf(String(nm).split("/")[0])>=0};return(has(A,x)&&has(B,y))||(has(A,y)&&has(B,x))})}catch(e){return false}}
-var cdR2I0=cdInfo;cdInfo=function(z,R){var o=cdR2I0.apply(this,arguments);if(cdR2Is(R,z)&&o&&o.rdn)o.rdn=o.rdn.replace(/1回戦/,"2回戦");return o};
-var cdR2N0=cdRn;cdRn=function(ms,R){var a=cdR2N0.apply(this,arguments);return a.map(function(v,i){return cdR2Is(R,ms[i])?v+1:v})};
+
+/* ===== 2回戦から戦う2ペア（◯と◯が初戦で当たる。他の山より1試合少ない） ===== */
+function cdPrList(sh){return(sh&&sh.pr||[]).filter(function(q){return q&&q[0]>0&&q[1]>0&&q[0]!=q[1]})}
+function cdPrUI(L){var sh=L._sh;if(!sh)return"";var I='type="number" inputmode="numeric" style="width:4.2em;text-align:center;margin:0;padding:6px"',pr=sh.pr||[];
+ return'<details style="margin-top:6px"'+(pr.length?" open":"")+'><summary class="small">2回戦から戦う2ペアを指定（◯と◯が初戦で当たる）</summary><div class="small" style="margin:4px 0">指定した2ペアは1回戦がなく、2回戦でお互いに当たります。勝つと次は、隣の山で2回戦を勝った相手との3回戦になります（他の山より試合が1つ少なくなります）。</div>'+
+ pr.map(function(q,i){return'<div class="row" style="align-items:center;margin-top:4px"><input '+I+' value="'+(q[0]||"")+'" onchange="cdPrSet('+i+',0,this.value)"><span>と</span><input '+I+' value="'+(q[1]||"")+'" onchange="cdPrSet('+i+',1,this.value)"><span class="small">番</span><button onclick="cdPrDel('+i+')" style="padding:6px 10px">削除</button></div>'}).join("")+'<div class="row" style="margin-top:6px"><button onclick="cdPrAdd()">＋ 2ペアを追加</button></div></details>'}
+function cdPrChg(f){var L=trL();if(!L||!L._sh)return;var sh=L._sh;sh.pr=sh.pr||[];f(sh.pr);if(!sh.pr.length)delete sh.pr;sh.res={};if(L._r)L._r.ures={};trS=null;sv();render()}
+function cdPrAdd(){cdPrChg(function(a){a.push([0,0])})}
+function cdPrDel(i){cdPrChg(function(a){a.splice(i,1)})}
+function cdPrSet(i,c,v){cdPrChg(function(a){if(a[i])a[i][c]=Math.round(+v)||0})}
+var cdPr0=cdSlots;cdSlots=function(R,sh){var S=cdPr0.apply(this,arguments);try{if(!S||!S.sl||R.std)return S;var pr=cdPrList(sh);if(!pr.length)return S;var sl=S.sl.slice(),used={};
+ pr.forEach(function(q){var a=q[0]-1,b=q[1]-1;if(used[a]||used[b])return;var pa=sl.indexOf(a),pb=sl.indexOf(b);if(pa<0||pb<0)return;var qd=pa>>2,base=qd*4,inQ=function(p){return p>=base&&p<base+4};
+  var cur=sl.slice(base,base+4),byesQ=cur.filter(function(v){return v<0}).length,out=cur.filter(function(v){return v>=0&&v!=a&&v!=b}),abOut=(inQ(pb)?0:1),nbs=out.length-abOut;
+  if(nbs<0)return;var cand=[],i;for(i=0;i<sl.length;i++)if(sl[i]<0&&!inQ(i))cand.push(i);var sd1={};(sh.sn||[]).forEach(function(n){sd1[n-1]=1});pr.forEach(function(z){sd1[z[0]-1]=sd1[z[1]-1]=1});var wt=function(x){return Math.abs((x>>2)-qd)+(sd1[sl[x^1]]?1000:0)};cand.sort(function(x,y){return wt(x)-wt(y)});if(cand.length<nbs)return;
+  var holes=[];if(!inQ(pb))holes.push(pb);cand.slice(0,nbs).forEach(function(i){holes.push(i)});
+  sl[pb]=sl[pb];if(!inQ(pb))sl[pb]=-9;
+  sl[base]=a;sl[base+1]=-1;sl[base+2]=b;sl[base+3]=-1;
+  holes.forEach(function(h,j){sl[h]=out[j]});used[a]=used[b]=1});
+ if(sl.indexOf(-9)>=0)return S;
+ var seed={},pos=[];sl.forEach(function(v,i){if(v>=0&&sl[i^1]===-1){seed[v]="シード";pos.push(i)}});
+ return Object.assign({},S,{sl:sl,seed:seed,pos:pos})}catch(e){return S}};
 
 boot();
 function cloudDB(){
