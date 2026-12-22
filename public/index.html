@@ -3704,7 +3704,7 @@ var cdDS0=cdDaySw;cdDaySw=function(i){cdDS0.apply(this,arguments);var e=EVC();if
 function cdSpDef(R,sh,seed){try{var S=cdSlots(R,sh),p=S.sl.indexOf(seed-1);if(p<0)return[0,0];var b=(p>>2)<<2,o=(p&2)?0:2,a=S.sl[b+o],c=S.sl[b+o+1];return[a>=0?a+1:0,c>=0?c+1:0]}catch(x){return[0,0]}}
 function cdSpUI(L){var sh=L._sh,R=L._r;if(!sh||!sh.sn||!sh.sn.length)return"";var I='type="number" inputmode="numeric" style="width:4.2em;text-align:center;margin:0;padding:6px"';
  return'<details style="margin-top:6px"><summary class="small">シードと戦う1回戦の2ペアを細かく指定（空欄＝自動）</summary>'+sh.sn.map(function(n){var d=cdSpDef(R,sh,n),q=(sh.sp&&sh.sp[n])||[];
-  return'<div class="row" style="align-items:center;margin-top:4px"><span style="min-width:5em">'+n+'番シード</span><span class="small">1回戦</span><input '+I+' value="'+(q[0]||"")+'" placeholder="'+(d[0]||"")+'" onchange="cdSpSet('+n+',0,this.value)"><span>と</span><input '+I+' value="'+(q[1]||"")+'" placeholder="'+(d[1]||"")+'" onchange="cdSpSet('+n+',1,this.value)"><span class="small">の勝者と対戦</span></div>'}).join("")+"</details>"}
+  return'<div class="row" style="align-items:center;margin-top:4px"><span style="min-width:5em">'+n+'番シード</span><span class="small">1回戦</span><input '+I+' value="'+(q[0]||"")+'" placeholder="'+(d[0]||"")+'" onchange="cdSpSet('+n+',0,this.value)"><span>と</span><input '+I+' value="'+(q[1]||"")+'" placeholder="'+(d[1]||"")+'" onchange="cdSpSet('+n+',1,this.value)"><span class="small">の勝者と対戦</span></div><label class="small" style="display:flex;align-items:center;gap:6px;margin:2px 0 4px 5em"><input type="checkbox" '+((sh.r2&&sh.r2[n])?"checked ":"")+'onchange="cdR2Set('+n+',this.checked)" style="width:20px;height:20px;margin:0">この2ペアの初戦を「2回戦」として扱う</label>'}).join("")+"</details>"}
 function cdSpSet(seed,i,v){var L=trL();if(!L||!L._sh)return;var sh=L._sh;sh.sp=sh.sp||{};var d=cdSpDef(L._r,sh,seed),q=sh.sp[seed]||[0,0];q=[q[0]||0,q[1]||0];q[i]=Math.round(+v)||0;
  if(!q[0]&&!q[1])delete sh.sp[seed];else{if(!q[0])q[0]=d[0];if(!q[1])q[1]=d[1];sh.sp[seed]=q}sh.res={};L._r.ures={};trS=null;sv();render()}
 
@@ -4076,6 +4076,24 @@ var cdUI15=trUI;trUI=function(){var h=cdUI15.apply(this,arguments),e=EVC(),R=trR
  var cur=cdKinds(e,R).map(function(k){return k.toUpperCase()}).join(""),pr=[["DSD","複単複（D1・S1・D2）"],["DDD","ダブルスのみ3本（D1・D2・D3）"],["DD","ダブルス2本（D1・D2）"],["DSDSD","複単複単複（D1・S1・D2・S2・D3）"],["SDS","単複単（S1・D1・S2）"]];
  var x='<h3>団体戦の形式（進行表の表示が変わります）</h3><div class="ch">'+pr.map(function(q){return'<button class="'+(cur==q[0]?"on":"")+'" onclick="cdFkSet(\''+q[0]+'\')">'+q[1]+"</button>"}).join("")+'</div><label>自由に指定（D=ダブルス S=シングルス。例 DSDSD）</label><input value="'+esc(cur)+'" onchange="cdFkSet(this.value)">';
  var a=h.indexOf("<h3>出場者（名前と所属は別々に）</h3>");return a<0?h+x:h.slice(0,a)+x+h.slice(a)};
+
+/* ===== 選手名の入力: 履歴・登録済みの選手を候補に出す（入力した文字に合うものが絞り込まれる） ===== */
+function cdPPool(team){var seen={},own=[],oth=[],add=function(n,s){n=String(n||"").trim();if(!n)return;var k=s+"|"+n;if(seen[k])return;seen[k]=1;(trSame(s,team)?own:oth).push({n:n,s:s})};
+ try{var o=plist(db.ms);Object.keys(o).sort(function(a,b){return o[b].r.length-o[a].r.length}).forEach(function(k){add(o[k].n,o[k].s)})}catch(x){}
+ Object.keys(db.pf||{}).forEach(function(k){var i=k.indexOf("|");if(i>0)add(k.slice(i+1),k.slice(0,i))});
+ return own.concat(oth).slice(0,600)}
+var cdPI0=inp;inp=function(k,ph){var h=cdPI0.apply(this,arguments);if(!/^[ab][01]$/.test(k))return h;
+ var team=k.charAt(0)=="a"?((fm.mine!="他チーム")?OUR:fm.sa):fm.sb,pool=cdPPool(team),id="cdpn-"+k;
+ return h.replace("<input ",'<input list="'+id+'" autocomplete="off" ')+'<datalist id="'+id+'">'+pool.map(function(q){return'<option value="'+esc(q.n)+'" label="'+esc(q.s)+'">'}).join("")+"</datalist>"};
+
+
+/* ===== シードの相手になる2ペアの初戦を「2回戦」扱いにする ===== */
+function cdR2Set(n,v){var L=trL();if(!L||!L._sh)return;var sh=L._sh;sh.r2=sh.r2||{};if(v)sh.r2[n]=1;else delete sh.r2[n];if(!Object.keys(sh.r2).length)delete sh.r2;sv();render()}
+function cdR2Is(R,z){try{if(!R||!R.sheets||z.r!==0||!z.C||z.C.lg)return false;var sh=R.sheets[z.si||0];if(!sh||!sh.r2)return false;var A=cdSide(z.C,0,z.k,0),B=cdSide(z.C,0,z.k,1);
+ return Object.keys(sh.r2).some(function(n){var q=(sh.sp&&sh.sp[n])||cdSpDef(R,sh,+n);if(!q||!q[0]||!q[1])return false;var x=R.ent[q[0]-1],y=R.ent[q[1]-1];if(!x||!y)return false;
+  var has=function(t,nm){return String(t).indexOf(String(nm).split("/")[0])>=0};return(has(A,x)&&has(B,y))||(has(A,y)&&has(B,x))})}catch(e){return false}}
+var cdR2I0=cdInfo;cdInfo=function(z,R){var o=cdR2I0.apply(this,arguments);if(cdR2Is(R,z)&&o&&o.rdn)o.rdn=o.rdn.replace(/1回戦/,"2回戦");return o};
+var cdR2N0=cdRn;cdRn=function(ms,R){var a=cdR2N0.apply(this,arguments);return a.map(function(v,i){return cdR2Is(R,ms[i])?v+1:v})};
 
 boot();
 function cloudDB(){
