@@ -909,8 +909,11 @@ var cdDS0=cdDaySw;cdDaySw=function(i){cdDS0.apply(this,arguments);var e=EVC();if
 /* シードごとの「1回戦で戦う2ペア」を細かく指定 */
 function cdSpDef(R,sh,seed){try{var S=cdSlots(R,sh),p=S.sl.indexOf(seed-1);if(p<0)return[0,0];var b=(p>>2)<<2,o=(p&2)?0:2,a=S.sl[b+o],c=S.sl[b+o+1];return[a>=0?a+1:0,c>=0?c+1:0]}catch(x){return[0,0]}}
 function cdSpUI(L){return cdSpUI0(L)+cdPrUI(L)}
-function cdSpUI0(L){var sh=L._sh,R=L._r;if(!sh||!sh.sn||!sh.sn.length)return"";
- return'<details style="margin-top:6px" open><summary class="small">シードの細かい設定（シードと戦う1回戦の2ペア）</summary><div class="small" style="margin:4px 0">エントリー番号の順番は変えないため、シードと戦う2ペアは番号の並びで決まります。シードにする番号を変えると、組み合わせが変わります。</div>'+sh.sn.map(function(n){var d=cdSpDef(R,sh,n);return'<div class="row" style="align-items:center;margin-top:4px"><span style="min-width:5em">'+n+'番シード</span>'+(d[0]&&d[1]?'<span class="small">1回戦</span><b>'+d[0]+'</b><span>と</span><b>'+d[1]+'</b><span class="small">の勝者と対戦</span>':'<span class="small">相手は不戦勝のため、2回戦から</span>')+'</div>'}).join("")+"</details>"}
+function cdSdSet(n,v){var L=trL();if(!L||!L._sh)return;var sh=L._sh;sh.sd=sh.sd||{};if(v)sh.sd[n]=v;else delete sh.sd[n];if(!Object.keys(sh.sd).length)delete sh.sd;sh.res={};if(L._r)L._r.ures={};trS=null;sv();render()}
+function cdSpUI0(L){var sh=L._sh,R=L._r;if(!sh||!sh.sn||!sh.sn.length)return"";var S=cdSlots(R,sh);
+ return'<details style="margin-top:6px" open><summary class="small">シードの細かい設定（相手の2ペアが、シードの下の番号か上の番号か）</summary><div class="small" style="margin:4px 0">エントリー番号の順番は変えません。シードが1回戦の2ペアの「前（番号が小さい側）」か「後ろ（番号が大きい側）」かを選べます。</div>'+sh.sn.map(function(n){var p=S.sl.indexOf(n-1),cur=sh.sd&&sh.sd[n]||"",b=p>=0?((p>>2)<<2):-1,pr=[],i;if(b>=0)for(i=0;i<4;i++){var v=S.sl[b+i];if(v>=0&&v!=n-1)pr.push(v+1)}
+  var st=p<0?"（ドローに入っていません）":(pr.length==2?"今: "+pr[0]+"番と"+pr[1]+"番が1回戦":"今: 2回戦から（相手は不戦勝のため）");
+  return'<div class="row" style="align-items:center;margin-top:4px;flex-wrap:wrap"><span style="min-width:5em">'+n+'番シード</span><select onchange="cdSdSet('+n+',this.value)" style="margin:0"><option value=""'+(cur?"":" selected")+'>自動</option><option value="d"'+(cur=="d"?" selected":"")+'>相手の2ペアが後ろ（'+(n+1)+'・'+(n+2)+'番）</option><option value="u"'+(cur=="u"?" selected":"")+'>相手の2ペアが前（'+(n-2)+'・'+(n-1)+'番）</option></select><span class="small">'+st+'</span></div>'}).join("")+"</details>"}
 function cdSpUI00(L){return"";var sh=L._sh,R=L._r;if(!sh||!sh.sn||!sh.sn.length)return"";var I='type="number" inputmode="numeric" style="width:4.2em;text-align:center;margin:0;padding:6px"';
  return'<details style="margin-top:6px"><summary class="small">シードと戦う1回戦の2ペアを細かく指定（空欄＝自動）</summary>'+sh.sn.map(function(n){var d=cdSpDef(R,sh,n),q=(sh.sp&&sh.sp[n])||[];
   return'<div class="row" style="align-items:center;margin-top:4px"><span style="min-width:5em">'+n+'番シード</span><span class="small">1回戦</span><input '+I+' value="'+(q[0]||"")+'" placeholder="'+(d[0]||"")+'" onchange="cdSpSet('+n+',0,this.value)"><span>と</span><input '+I+' value="'+(q[1]||"")+'" placeholder="'+(d[1]||"")+'" onchange="cdSpSet('+n+',1,this.value)"><span class="small">の勝者と対戦</span></div>'}).join("")+"</details>"}
@@ -1306,20 +1309,35 @@ function cdPrChg(f){var L=trL();if(!L||!L._sh)return;var sh=L._sh;sh.pr=sh.pr||[
 function cdPrAdd(){cdPrChg(function(a){a.push([0,0])})}
 function cdPrDel(i){cdPrChg(function(a){a.splice(i,1)})}
 function cdPrSet(i,c,v){cdPrChg(function(a){if(a[i])a[i][c]=Math.round(+v)||0})}
-/* どんな場合でも、枠に入る順番はエントリー番号順（左半分・右半分それぞれ）。枠の空き方（BYEの位置）だけを調整する */
-var cdPr0=cdSlots;cdSlots=function(R,sh){var S=cdPr0.apply(this,arguments);try{if(!S||!S.sl||R.std)return S;var T=S.sl.length,Hh=T/2,sl=S.sl.slice(),pr=cdPrList(sh),h;
- /* 2回戦から戦う2ペア: 先頭からa番目に当たる4枠を [a,-,b,-] にして、減った分の空きを後ろの枠に回す（番号の順番は変えない） */
- if(pr.length)for(h=0;h<2;h++){var lo=h*Hh,mask=[],i2;for(i2=0;i2<Hh;i2++)mask.push(sl[lo+i2]>=0?1:0);
-  pr.forEach(function(q){var a=Math.min(q[0],q[1]),b=Math.max(q[0],q[1]),L0=sh[h?"r":"l"][0],L1=sh[h?"r":"l"][1];if(a<L0||b>L1||b!=a+1)return;var rk=a-L0,cnt=0,qi,ok=false;
-   for(qi=0;qi<Hh/4;qi++){if(cnt==rk){ok=true;break}cnt+=mask[qi*4]+mask[qi*4+1]+mask[qi*4+2]+mask[qi*4+3]}
-   if(!ok)return;var c=mask[qi*4]+mask[qi*4+1]+mask[qi*4+2]+mask[qi*4+3],sur=c-2,j,k2;if(sur<0)return;
-   var sd={};(sh.sn||[]).forEach(function(n){sd[n]=1});
-   var cand=[];for(j=qi+1;j<Hh/4;j++)for(k2=0;k2<4;k2++)if(!mask[j*4+k2])cand.push(j*4+k2);
-   if(cand.length<sur)return;
-   /* 後ろの空き枠のうち、相方が先頭側にいる（=すぐ後ろの）ものから埋める */
-   var want=sur;mask[qi*4]=1;mask[qi*4+1]=0;mask[qi*4+2]=1;mask[qi*4+3]=0;for(j=0;j<want;j++)mask[cand[j]]=1});
-  var ents=[],pos=[];for(i2=0;i2<Hh;i2++){if(sl[lo+i2]>=0)ents.push(sl[lo+i2]);}
-  var np=[];for(i2=0;i2<Hh;i2++)if(mask[i2])np.push(i2);if(np.length==ents.length){ents.sort(function(x,y){return x-y});for(i2=0;i2<Hh;i2++)sl[lo+i2]=-1;np.forEach(function(p2,j){sl[lo+p2]=ents[j]})}}
- for(h=0;h<2;h++){var lo2=h*Hh,es=[],ps=[],i3;for(i3=0;i3<Hh;i3++)if(sl[lo2+i3]>=0){es.push(sl[lo2+i3]);ps.push(i3)}es.sort(function(x,y){return x-y});ps.forEach(function(p3,j){sl[lo2+p3]=es[j]})}
+/* どんな場合でも、枠に入る順番はエントリー番号順（左半分・右半分それぞれ）。変えられるのは「BYEの位置・2人/3人/4人のかたまりの並び」だけ。
+   シードは、BYEのある3人のかたまりの端に置く（相手の2ペアがシードの下の番号か上の番号かは sh.sd[番号]='d'/'u' で指定）。
+   2回戦から戦う2ペア(sh.pr)は2人のかたまり [a,-,b,-]。 */
+function cdSdSide(sh,n){return sh&&sh.sd&&sh.sd[n]||""}
+function cdLayHalf(sh,h,Hh,S0,a0){var lo=h*Hh,U=Hh/4,q,n=0,def=[],dori=[];
+ for(q=0;q<U;q++){var c=0,i;for(i=0;i<4;i++)if(S0.sl[lo+q*4+i]>=0)c++;def.push(c);n+=c;dori.push(S0.sl[lo+q*4+1]===-1&&c==3?"f":"l")}
+ var seeds={};(sh.sn||[]).forEach(function(v){if(v>=a0&&v<a0+n)seeds[v]=1});var prs={};cdPrList(sh).forEach(function(z){var a=Math.min(z[0],z[1]),b=Math.max(z[0],z[1]);if(b==a+1&&a>=a0&&b<a0+n)prs[a]=1});
+ var INF=1e9,best=[],pick=[];for(q=0;q<=U;q++){best.push([]);pick.push([])}
+ best[0][0]=0;
+ for(q=0;q<U;q++){for(var c0=0;c0<=n;c0++){if(best[q][c0]==null)continue;
+  for(var sz=0;sz<=4;sz++){if(c0+sz>n)continue;var oris=sz==3?["f","l"]:["x"];
+   oris.forEach(function(o){var ok=true,lo2=a0+c0,hi=lo2+sz-1,v;
+    for(v=lo2;v<=hi&&ok;v++){if(seeds[v]){if(sz!=3){ok=false;break}var sd=cdSdSide(sh,v);if(o=="f"){if(v!=lo2||sd=="u")ok=false}else{if(v!=hi||sd=="d")ok=false}}
+     if(prs[v]){if(!(sz==2&&v==lo2))ok=false}else if(sz==2&&v==lo2&&false)ok=false;
+     if(prs[v-1]&&v-1>=lo2-0&&false)ok=false}
+    if(ok&&sz==2){/* 2回戦から戦う2ペア以外の2人かたまりは自由 */}
+    /* 2ペア指定の2人目が別のかたまりに入るのを防ぐ */
+    for(v=lo2;v<=hi&&ok;v++)if(prs[v-1]&&v==lo2)ok=false;
+    if(!ok)return;
+    var cost=Math.abs(sz-def[q])*10+(sz==3&&o!=dori[q]?1:0),t=best[q][c0]+cost;
+    if(best[q+1][c0+sz]==null||t<best[q+1][c0+sz]){best[q+1][c0+sz]=t;pick[q+1][c0+sz]=[c0,sz,o]}})}}}
+ if(best[U][n]==null)return null;
+ var res=[],c1=n;for(q=U;q>=1;q--){var pk=pick[q][c1];res[q-1]={c:pk[0],sz:pk[1],o:pk[2]};c1=pk[0]}
+ var out=[];res.forEach(function(r,qi){var e=function(k){return a0+r.c+k},sl4;
+  if(r.sz==4)sl4=[e(0),e(1),e(2),e(3)];else if(r.sz==3)sl4=r.o=="f"?[e(0),-1,e(1),e(2)]:[e(0),e(1),e(2),-1];else if(r.sz==2)sl4=[e(0),-1,e(1),-1];else if(r.sz==1)sl4=[e(0),-1,-1,-1];else sl4=[-1,-1,-1,-1];
+  sl4.forEach(function(v){out.push(v>=0?v-1:-1)})});
+ return out}
+var cdPr0=cdSlots;cdSlots=function(R,sh){var S=cdPr0.apply(this,arguments);try{if(!S||!S.sl||R.std)return S;var T=S.sl.length,Hh=T/2,sl=[],h,ok=true;
+ for(h=0;h<2;h++){var a0=sh[h?"r":"l"][0],o=cdLayHalf(sh,h,Hh,S,a0);if(!o){ok=false;break}o.forEach(function(v){sl.push(v)})}
+ if(!ok){sl=S.sl.slice();for(h=0;h<2;h++){var lo2=h*Hh,es=[],ps=[],i3;for(i3=0;i3<Hh;i3++)if(sl[lo2+i3]>=0){es.push(sl[lo2+i3]);ps.push(i3)}es.sort(function(x,y){return x-y});ps.forEach(function(p3,j){sl[lo2+p3]=es[j]})}}
  var seed={},pos2=[];sl.forEach(function(v,i){if(v>=0&&sl[i^1]===-1){seed[v]="シード";pos2.push(i)}});
  return Object.assign({},S,{sl:sl,seed:seed,pos:pos2})}catch(e){return S}};
