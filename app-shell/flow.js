@@ -637,7 +637,7 @@ function cdSlotsC(R,sh){var sn={};(sh.sn||[]).forEach(function(n){sn[n]=1});
   for(i=0;i<U;i++)sz.push(0);
   var e0=n-2*U,K=Math.max(ss.length,e0,0);K=Math.min(K,U,Math.floor(n/3));
   while(ss.length>K)u.push(ss.pop());u.sort(function(a,b){return a-b});
-  var sp={},used={};Object.keys(sh.sp||{}).forEach(function(k){var q=sh.sp[k];k=+k;if(ss.indexOf(k)>=0&&q&&q[0]!=q[1]&&u.indexOf(q[0])>=0&&u.indexOf(q[1])>=0&&!used[q[0]]&&!used[q[1]]){sp[k]=[q[0],q[1]];used[q[0]]=used[q[1]]=1}});
+  var sp={},used={};Object.keys({}).forEach(function(k){var q=sh.sp[k];k=+k;if(ss.indexOf(k)>=0&&q&&q[0]!=q[1]&&u.indexOf(q[0])>=0&&u.indexOf(q[1])>=0&&!used[q[0]]&&!used[q[1]]){sp[k]=[q[0],q[1]];used[q[0]]=used[q[1]]=1}});
   u=u.filter(function(x){return!used[x]});
   var order=[],seen={};cdPrio(Pp).forEach(function(z){var un=z[0]>>2;if(un<U&&!seen[un]){seen[un]=1;order.push({u:un,o:(z[0]&2)?1:0})}});
   var rv=[];for(i=0;i<U;i++)if(!seen[i])rv.push(i);rv.sort(function(a,b){return trRev(a,U)-trRev(b,U)});rv.forEach(function(un){order.push({u:un,o:un<U/2?0:1})});
@@ -909,7 +909,7 @@ var cdDS0=cdDaySw;cdDaySw=function(i){cdDS0.apply(this,arguments);var e=EVC();if
 /* シードごとの「1回戦で戦う2ペア」を細かく指定 */
 function cdSpDef(R,sh,seed){try{var S=cdSlots(R,sh),p=S.sl.indexOf(seed-1);if(p<0)return[0,0];var b=(p>>2)<<2,o=(p&2)?0:2,a=S.sl[b+o],c=S.sl[b+o+1];return[a>=0?a+1:0,c>=0?c+1:0]}catch(x){return[0,0]}}
 function cdSpUI(L){return cdSpUI0(L)+cdPrUI(L)}
-function cdSpUI0(L){var sh=L._sh,R=L._r;if(!sh||!sh.sn||!sh.sn.length)return"";var I='type="number" inputmode="numeric" style="width:4.2em;text-align:center;margin:0;padding:6px"';
+function cdSpUI0(L){return"";var sh=L._sh,R=L._r;if(!sh||!sh.sn||!sh.sn.length)return"";var I='type="number" inputmode="numeric" style="width:4.2em;text-align:center;margin:0;padding:6px"';
  return'<details style="margin-top:6px"><summary class="small">シードと戦う1回戦の2ペアを細かく指定（空欄＝自動）</summary>'+sh.sn.map(function(n){var d=cdSpDef(R,sh,n),q=(sh.sp&&sh.sp[n])||[];
   return'<div class="row" style="align-items:center;margin-top:4px"><span style="min-width:5em">'+n+'番シード</span><span class="small">1回戦</span><input '+I+' value="'+(q[0]||"")+'" placeholder="'+(d[0]||"")+'" onchange="cdSpSet('+n+',0,this.value)"><span>と</span><input '+I+' value="'+(q[1]||"")+'" placeholder="'+(d[1]||"")+'" onchange="cdSpSet('+n+',1,this.value)"><span class="small">の勝者と対戦</span></div>'}).join("")+"</details>"}
 function cdSpSet(seed,i,v){var L=trL();if(!L||!L._sh)return;var sh=L._sh;sh.sp=sh.sp||{};var d=cdSpDef(L._r,sh,seed),q=sh.sp[seed]||[0,0];q=[q[0]||0,q[1]||0];q[i]=Math.round(+v)||0;
@@ -1304,14 +1304,20 @@ function cdPrChg(f){var L=trL();if(!L||!L._sh)return;var sh=L._sh;sh.pr=sh.pr||[
 function cdPrAdd(){cdPrChg(function(a){a.push([0,0])})}
 function cdPrDel(i){cdPrChg(function(a){a.splice(i,1)})}
 function cdPrSet(i,c,v){cdPrChg(function(a){if(a[i])a[i][c]=Math.round(+v)||0})}
-var cdPr0=cdSlots;cdSlots=function(R,sh){var S=cdPr0.apply(this,arguments);try{if(!S||!S.sl||R.std)return S;var pr=cdPrList(sh);if(!pr.length)return S;var sl=S.sl.slice(),used={};
- pr.forEach(function(q){var a=q[0]-1,b=q[1]-1;if(used[a]||used[b])return;var pa=sl.indexOf(a),pb=sl.indexOf(b);if(pa<0||pb<0)return;var qd=pa>>2,base=qd*4,inQ=function(p){return p>=base&&p<base+4};
-  var cur=sl.slice(base,base+4),byesQ=cur.filter(function(v){return v<0}).length,out=cur.filter(function(v){return v>=0&&v!=a&&v!=b}),abOut=(inQ(pb)?0:1),nbs=out.length-abOut;
-  if(nbs<0)return;var cand=[],i;for(i=0;i<sl.length;i++)if(sl[i]<0&&!inQ(i))cand.push(i);var sd1={};(sh.sn||[]).forEach(function(n){sd1[n-1]=1});pr.forEach(function(z){sd1[z[0]-1]=sd1[z[1]-1]=1});var wt=function(x){return Math.abs((x>>2)-qd)+(sd1[sl[x^1]]?1000:0)};cand.sort(function(x,y){return wt(x)-wt(y)});if(cand.length<nbs)return;
-  var holes=[];if(!inQ(pb))holes.push(pb);cand.slice(0,nbs).forEach(function(i){holes.push(i)});
-  sl[pb]=sl[pb];if(!inQ(pb))sl[pb]=-9;
-  sl[base]=a;sl[base+1]=-1;sl[base+2]=b;sl[base+3]=-1;
-  holes.forEach(function(h,j){sl[h]=out[j]});used[a]=used[b]=1});
- if(sl.indexOf(-9)>=0)return S;
- var seed={},pos=[];sl.forEach(function(v,i){if(v>=0&&sl[i^1]===-1){seed[v]="シード";pos.push(i)}});
- return Object.assign({},S,{sl:sl,seed:seed,pos:pos})}catch(e){return S}};
+/* どんな場合でも、枠に入る順番はエントリー番号順（左半分・右半分それぞれ）。枠の空き方（BYEの位置）だけを調整する */
+var cdPr0=cdSlots;cdSlots=function(R,sh){var S=cdPr0.apply(this,arguments);try{if(!S||!S.sl||R.std)return S;var T=S.sl.length,Hh=T/2,sl=S.sl.slice(),pr=cdPrList(sh),h;
+ /* 2回戦から戦う2ペア: 先頭からa番目に当たる4枠を [a,-,b,-] にして、減った分の空きを後ろの枠に回す（番号の順番は変えない） */
+ if(pr.length)for(h=0;h<2;h++){var lo=h*Hh,mask=[],i2;for(i2=0;i2<Hh;i2++)mask.push(sl[lo+i2]>=0?1:0);
+  pr.forEach(function(q){var a=Math.min(q[0],q[1]),b=Math.max(q[0],q[1]),L0=sh[h?"r":"l"][0],L1=sh[h?"r":"l"][1];if(a<L0||b>L1||b!=a+1)return;var rk=a-L0,cnt=0,qi,ok=false;
+   for(qi=0;qi<Hh/4;qi++){if(cnt==rk){ok=true;break}cnt+=mask[qi*4]+mask[qi*4+1]+mask[qi*4+2]+mask[qi*4+3]}
+   if(!ok)return;var c=mask[qi*4]+mask[qi*4+1]+mask[qi*4+2]+mask[qi*4+3],sur=c-2,j,k2;if(sur<0)return;
+   var sd={};(sh.sn||[]).forEach(function(n){sd[n]=1});
+   var cand=[];for(j=qi+1;j<Hh/4;j++)for(k2=0;k2<4;k2++)if(!mask[j*4+k2])cand.push(j*4+k2);
+   if(cand.length<sur)return;
+   /* 後ろの空き枠のうち、相方が先頭側にいる（=すぐ後ろの）ものから埋める */
+   var want=sur;mask[qi*4]=1;mask[qi*4+1]=0;mask[qi*4+2]=1;mask[qi*4+3]=0;for(j=0;j<want;j++)mask[cand[j]]=1});
+  var ents=[],pos=[];for(i2=0;i2<Hh;i2++){if(sl[lo+i2]>=0)ents.push(sl[lo+i2]);}
+  var np=[];for(i2=0;i2<Hh;i2++)if(mask[i2])np.push(i2);if(np.length==ents.length){ents.sort(function(x,y){return x-y});for(i2=0;i2<Hh;i2++)sl[lo+i2]=-1;np.forEach(function(p2,j){sl[lo+p2]=ents[j]})}}
+ for(h=0;h<2;h++){var lo2=h*Hh,es=[],ps=[],i3;for(i3=0;i3<Hh;i3++)if(sl[lo2+i3]>=0){es.push(sl[lo2+i3]);ps.push(i3)}es.sort(function(x,y){return x-y});ps.forEach(function(p3,j){sl[lo2+p3]=es[j]})}
+ var seed={},pos2=[];sl.forEach(function(v,i){if(v>=0&&sl[i^1]===-1){seed[v]="シード";pos2.push(i)}});
+ return Object.assign({},S,{sl:sl,seed:seed,pos:pos2})}catch(e){return S}};
