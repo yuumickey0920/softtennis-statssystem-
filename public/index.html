@@ -3436,6 +3436,7 @@ function cdSlotsC(R,sh){var sn={};(sh.sn||[]).forEach(function(n){sn[n]=1});
   u=u.filter(function(x){return!used[x]});
   var order=[],seen={};cdPrio(Pp).forEach(function(z){var un=z[0]>>2;if(un<U&&!seen[un]){seen[un]=1;order.push({u:un,o:(z[0]&2)?1:0})}});
   var rv=[];for(i=0;i<U;i++)if(!seen[i])rv.push(i);rv.sort(function(a,b){return trRev(a,U)-trRev(b,U)});rv.forEach(function(un){order.push({u:un,o:un<U/2?0:1})});
+  if(h==0&&U>=4){var q1=order.filter(function(z){return z.u==1})[0];if(q1){order=order.filter(function(z){return z.u!=1});order.push(q1)}}
   if(n-2*U>U){for(i=0;i<U;i++)sz[i]=3;var ex=n-3*U;order.forEach(function(z,j){if(j<ex)sz[z.u]=4});
     /* シードは、エントリー番号の順に並べたとき実際に来る位置（BYEのある3人ブロックの端）へ置く */
     var a1=sh[h?"r":"l"][0],nb=4*U-n,su=[],cm=[],cc=0,sj=0;
@@ -3468,7 +3469,7 @@ function cdSlotsC(R,sh){var sn={};(sh.sn||[]).forEach(function(n){sn[n]=1});
    var Sp=function(v){return[v,-1]},M=function(){var a=nx(),b=nx();return[a,b]};
    if(c==0)pr=[[-1,-1],[-1,-1]];
    else if(c==1)pr=up?[[-1,-1],[nx(),-1]]:[[nx(),-1],[-1,-1]];
-   else if(c==2)pr=up?[[-1,-1],M()]:[M(),[-1,-1]];
+   else if(c==2){var m3=M();pr=[[m3[0],-1],[m3[1],-1]]}
    else if(c==3){var first=(ori[i]!=null?ori[i]:up)?1:0;var Mp=function(){return S!=null&&sp[S]?[sp[S][0],sp[S][1]]:M()};if(first){var m1=Mp(),s1=S!=null?S:nx();pr=[m1,Sp(s1)]}else{var s2=S!=null?S:nx(),m2=Mp();pr=[Sp(s2),m2]}}
    else pr=[M(),M()];
    if(Q==1)pr=[pr[0]];
