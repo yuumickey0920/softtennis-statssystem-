@@ -1341,3 +1341,24 @@ var cdPr0=cdSlots;cdSlots=function(R,sh){var S=cdPr0.apply(this,arguments);try{i
  if(!ok){sl=S.sl.slice();for(h=0;h<2;h++){var lo2=h*Hh,es=[],ps=[],i3;for(i3=0;i3<Hh;i3++)if(sl[lo2+i3]>=0){es.push(sl[lo2+i3]);ps.push(i3)}es.sort(function(x,y){return x-y});ps.forEach(function(p3,j){sl[lo2+p3]=es[j]})}}
  var seed={},pos2=[];sl.forEach(function(v,i){if(v>=0&&sl[i^1]===-1){seed[v]="シード";pos2.push(i)}});
  return Object.assign({},S,{sl:sl,seed:seed,pos:pos2})}catch(e){return S}};
+
+/* ===== マイページ（自チームの選手ごとの個人ページ。スタッツ・戦績・プロフィール・成長グラフ） ===== */
+var mpk=null;
+function mpOwn(){var o={};try{var l=plist(db.ms);Object.keys(l).forEach(function(k){if(trSame(l[k].s,OUR))o[k]=l[k]})}catch(x){}return o}
+function mpList(){db.mp=db.mp||{};return db.mp}
+function mpAdd(k){if(CTX&&CTX.ro)return;var i=k.indexOf("|"),s=k.slice(0,i),n=k.slice(i+1);if(!trSame(s,OUR))return;mpList()[k]={n:n,s:s,d:Date.now()};mpk=k;sv();render()}
+function mpDel(k){if(CTX&&CTX.ro)return;if(!confirm("マイページから外しますか？（試合の記録は消えません）"))return;delete mpList()[k];if(mpk==k)mpk=null;sv();render()}
+function mpNew(){if(CTX&&CTX.ro)return;var el=document.getElementById("mpnm"),n=el?el.value.replace(/[\s　]+/g,""):"";if(!n){alert("名前を入力してください");return}var k=OUR+"|"+n;mpList()[k]={n:n,s:OUR,d:Date.now()};pfRaw(k);mpk=k;sv();render()}
+function mpOpen(k){mpk=mpk==k?null:k;render()}
+function mpOne(k,own){var p=own[k],m=mpList()[k];if(!m)return"";var cur=mpk==k,h='<div class="card" style="margin:8px 0;'+(cur?"border-color:var(--ac)":"")+'"><div class="row" style="align-items:center;justify-content:space-between"><b style="font-size:17px;cursor:pointer" onclick="mpOpen(\''+esc(k).replace(/'/g,"\\'")+'\')">'+(cur?"▼ ":"▶ ")+esc(m.n)+'</b><span class="small">'+(p?p.r.length+"試合":"記録なし")+"</span></div>";
+ if(cur){if(p)h+=plDetail(k);else h+=pfBox({k:k,s:m.s,n:m.n,r:[]})+'<div class="small" style="margin-top:6px">まだ試合の記録がありません。自チームの試合でこの選手の名前を入力して記録すると、スタッツや戦績がここに表示されます。</div>';
+  if(!(CTX&&CTX.ro))h+='<div style="margin-top:8px"><button onclick="mpDel(\''+esc(k).replace(/'/g,"\\'")+'\')">マイページから外す</button></div>'}
+ return h+"</div>"}
+function vMp(){var own=mpOwn(),mp=mpList(),ro=CTX&&CTX.ro,ks=Object.keys(mp).filter(function(k){return trSame(mp[k].s,OUR)}),
+ cand=Object.keys(own).filter(function(k){return!mp[k]}).sort(function(a,b){return own[b].r.length-own[a].r.length});
+ var h='<div class="card"><b>🙋 マイページ</b><div class="small" style="margin-top:4px">'+esc(OUR)+'の選手ごとの個人ページです。スタッツ・戦績・プロフィール・成長グラフを見られます。追加できるのは自チームの選手だけです。</div></div>';
+ h+=ks.length?ks.map(function(k){return mpOne(k,own)}).join(""):'<div class="card small">まだマイページがありません。下から選手を追加してください。</div>';
+ if(!ro){h+='<div class="card"><b>記録のある選手から追加</b>'+(cand.length?'<div class="ch" style="margin-top:6px">'+cand.map(function(k){return'<button onclick="mpAdd(\''+esc(k).replace(/'/g,"\\'")+'\')">＋ '+esc(own[k].n)+'（'+own[k].r.length+'試合）</button>'}).join("")+"</div>":'<div class="small">追加できる選手はいません（自チームの試合に出た選手が、ここに出ます）。</div>')+"</div>"+
+  '<div class="card"><b>記録がない選手を新しく作る</b><div class="small" style="margin:4px 0">名前を入れて作成し、そのあとプロフィール（利き手・ポジション・学年・出身など）を入力します。</div><div class="row"><input id="mpnm" placeholder="選手の名前" style="flex:1"><button class="on" onclick="mpNew()">作成</button></div></div>'}
+ return h}
+var mpTB0=TABL;TABL=function(e){var l=mpTB0.apply(this,arguments);l.push(["🙋 マイページ",vMp,"mp"]);return l};
