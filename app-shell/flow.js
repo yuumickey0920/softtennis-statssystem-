@@ -1365,8 +1365,11 @@ var mpTB0=TABL;TABL=function(e){var l=mpTB0.apply(this,arguments);l.push(["🙋 
 
 /* ---- 結果のみでも出る勝率推移 / 使い始めた日 前後比較 ---- */
 function sdStr(){var c=db.pf&&db.pf["__cfg"];return c&&c.sd||""}
-function sdTs(){var s=sdStr();if(!s)return 0;var t=new Date(s+"T00:00:00").getTime();return t||0}
+var sdCur=null;
+function sdTs(k){k=k||sdCur;var c=k&&db.pf&&db.pf[k],s=c&&c.sd||sdStr();if(!s)return 0;var t=new Date(s+"T00:00:00").getTime();return t||0}
 function sdSet(v){db.pf=db.pf||{};var c=db.pf["__cfg"]=db.pf["__cfg"]||{};if(v)c.sd=v;else delete c.sd;sv();rr()}
+function sdSetP(k,v){var c=pfRaw(k);if(v)c.sd=v;else delete c.sd;sv();rr()}
+function sdSetterP(k){var c=db.pf&&db.pf[k],s=c&&c.sd||"",g=sdStr();return'<div class="small" style="margin:6px 0" onclick="event.stopPropagation()"><b>📅 この選手の使い始めた日</b>'+(s?"":"（未設定→チーム共通"+(g?" "+g:"なし")+"を使用）")+'<div class="row" style="margin-top:3px" data-k="'+esc(k)+'"><input type="date" class="sdP" value="'+esc(s)+'" style="flex:1"><button class="on" onclick="sdSetP(this.parentNode.dataset.k,this.parentNode.querySelector(\'.sdP\').value)">設定</button>'+(s?'<button onclick="sdSetP(this.parentNode.dataset.k,\'\')">解除</button>':"")+"</div></div>"}
 function sdRows(r){return r.slice().sort(function(x,y){return cmpM(x.m,y.m)}).map(function(q){var c=calc(q.m);return{d:mDate(q.m),q:q,win:c.over?(c.over==q.t+1?1:0):null}}).filter(function(x){return x.win!=null})}
 function sdWL(a){var w=0;a.forEach(function(x){w+=x.win});return[w,a.length-w]}
 function sdPct(a){return a.length?Math.round(a.filter(function(x){return x.win}).length/a.length*100)+"%":"-"}
@@ -1386,11 +1389,10 @@ function sdChart(rows){if(rows.length<2)return'<div class="small" style="margin:
 function sdBlock(rows,pn,title){if(!rows.length)return"";return'<div onclick="event.stopPropagation()"><h3>'+title+'</h3><div class="small">対戦結果だけで出せる成績です（詳細入力がなくても表示）。</div>'+sdChart(rows)+sdMonthly(rows)+'<b style="font-size:13px">📅 使い始めた日での比較</b>'+sdCmpH(rows,pn)+"</div>"}
 function sdSetter(){var s=sdStr();return'<div class="card" onclick="event.stopPropagation()"><b>📅 このデータを使い始めた日</b><div class="small" style="margin:3px 0">スグライブで記録を取り始めた日を入れると、その前後で成績を比べ、各グラフにも線が入ります。</div><div class="row"><input type="date" id="sdIn" value="'+esc(s)+'" style="flex:1"><button class="on" onclick="sdSet(document.getElementById(\'sdIn\').value)">設定</button>'+(s?'<button onclick="sdSet(\'\')">解除</button>':"")+"</div></div>"}
 /* 選手詳細: 結果のみの推移＋前後比較 */
-var sdPd0=plDetail;plDetail=function(k,l){var h=sdPd0.apply(this,arguments);if(!h)return h;if(typeof SHARE!="undefined"&&SHARE)return h;var p=plist(l||L())[k];if(!p)return h;var blk;try{blk=sdBlock(sdRows(p.r),p.n,"📈 勝率の推移・使い始め前後")}catch(e){return h}
- return/<\/div>$/.test(h)?h.replace(/<\/div>$/,blk+"</div>"):h+blk};
+var sdPd0=plDetail;plDetail=function(k,l){sdCur=k;var h;try{h=sdPd0.apply(this,arguments);if(!h||(typeof SHARE!="undefined"&&SHARE))return h;var p=plist(l||L())[k];if(!p)return h;var blk=sdSetterP(k)+sdBlock(sdRows(p.r),p.n,"📈 勝率の推移・使い始め前後");return/<\/div>$/.test(h)?h.replace(/<\/div>$/,blk+"</div>"):h+blk}catch(e){return h}finally{sdCur=null}};
 /* 選手一覧: 勝率と前後の勝率 */
-var sdPh0=plHtml;plHtml=function(){var h=sdPh0.apply(this,arguments);try{var t=document.createElement("div");t.innerHTML=h;var o=plist(L()),ts=sdTs();
- [].forEach.call(t.querySelectorAll(".card[data-k]"),function(c){var p=o[c.getAttribute("data-k")];if(!p)return;var rows=sdRows(p.r);if(!rows.length)return;var s="勝率 "+sdPct(rows);
+var sdPh0=plHtml;plHtml=function(){var h=sdPh0.apply(this,arguments);try{var t=document.createElement("div");t.innerHTML=h;var o=plist(L());
+ [].forEach.call(t.querySelectorAll(".card[data-k]"),function(c){var p=o[c.getAttribute("data-k")];if(!p)return;var rows=sdRows(p.r);if(!rows.length)return;var s="勝率 "+sdPct(rows),ts=sdTs(c.getAttribute("data-k"));
   if(ts){var b=rows.filter(function(x){return x.d<ts}),a=rows.filter(function(x){return x.d>=ts});s+="　使い始め前 "+sdPct(b)+"（"+b.length+"）→ 以降 "+sdPct(a)+"（"+a.length+"）"}
   var sm2=c.querySelector(".small");if(sm2)sm2.insertAdjacentHTML("afterend",'<div class="small" style="color:var(--ac)">'+s+"</div>")});return t.innerHTML}catch(e){return h}};
 /* スタッツ: チーム全体の結果のみ推移 */
@@ -1398,3 +1400,11 @@ var sdVs0=vStat;vStat=function(){var h=sdVs0.apply(this,arguments);if(typeof SHA
 /* 全グラフに使い始めの線 */
 var sdSp0=spark;spark=function(t,a){var h=sdSp0.apply(this,arguments);var ts=sdTs();if(!ts||!a||a.length<2)return h;var j=-1;a.forEach(function(x,i){if(j<0&&x.d>=ts)j=i});if(j<1)return h;var n=a.length,x=14+((j-1)+j)/2/(n-1)*272;
  return h.replace("</svg>",'<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="2" y2="84" stroke="var(--r)" stroke-dasharray="3 3"/><text x="'+(x+3).toFixed(1)+'" y="20" font-size="8" fill="var(--r)">使い始め</text></svg>')};
+
+/* ---- 結果のみ・簡易入力(採点票)でも棄権(R)ボタン ---- */
+function rqSet(id,i){var m=db.ms.find(function(x){return x.id==id});if(!m||(CTX&&CTX.ro))return;if(cf!=id+"q"+i){cf=id+"q"+i;render();return}cf=null;m.rt=i;m.e=Date.now();sv();render()}
+function rqClr(id){var m=db.ms.find(function(x){return x.id==id});if(!m)return;m.rt=null;if(!m.ro&&typeof fixEnd=="function")fixEnd(m);sv();render()}
+function rqRow(m){if(m.rt===0||m.rt===1)return'<div class="card"><b>🏳 '+esc((m.rt==0?m.a:m.b).filter(Boolean).join("・"))+' 棄権（R）</b> <button style="padding:6px 10px" onclick="rqClr(\''+m.id+'\')">棄権を取り消す</button></div>';
+ var b=function(i){return'<button style="padding:7px 9px;font-size:13px" onclick="rqSet(\''+m.id+"',"+i+')">'+(cf==m.id+"q"+i?"もう一度で棄権確定":"🏳 "+(i?"B":"A")+"側 棄権(R)")+"</button>"};return'<div class="row" style="flex-wrap:wrap;margin:6px 0;gap:5px">'+b(0)+b(1)+"</div>"}
+var rqMb0=mbar;mbar=function(m){var h=rqMb0.apply(this,arguments);if(m&&(m.ro||m.sm)&&!(CTX&&CTX.ro)){return h+rqRow(m)}return h};
+var rqSh0=shSheet;shSheet=function(m){var h=rqSh0.apply(this,arguments);return m&&!shRo()?h+rqRow(m):h};
