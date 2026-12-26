@@ -1362,3 +1362,39 @@ function vMp(){var own=mpOwn(),mp=mpList(),ro=CTX&&CTX.ro,ks=Object.keys(mp).fil
   '<div class="card"><b>記録がない選手を新しく作る</b><div class="small" style="margin:4px 0">名前を入れて作成し、そのあとプロフィール（利き手・ポジション・学年・出身など）を入力します。</div><div class="row"><input id="mpnm" placeholder="選手の名前" style="flex:1"><button class="on" onclick="mpNew()">作成</button></div></div>'}
  return h}
 var mpTB0=TABL;TABL=function(e){var l=mpTB0.apply(this,arguments);l.push(["🙋 マイページ",vMp,"mp"]);return l};
+
+/* ---- 結果のみでも出る勝率推移 / 使い始めた日 前後比較 ---- */
+function sdStr(){var c=db.pf&&db.pf["__cfg"];return c&&c.sd||""}
+function sdTs(){var s=sdStr();if(!s)return 0;var t=new Date(s+"T00:00:00").getTime();return t||0}
+function sdSet(v){db.pf=db.pf||{};var c=db.pf["__cfg"]=db.pf["__cfg"]||{};if(v)c.sd=v;else delete c.sd;sv();rr()}
+function sdRows(r){return r.slice().sort(function(x,y){return cmpM(x.m,y.m)}).map(function(q){var c=calc(q.m);return{d:mDate(q.m),q:q,win:c.over?(c.over==q.t+1?1:0):null}}).filter(function(x){return x.win!=null})}
+function sdWL(a){var w=0;a.forEach(function(x){w+=x.win});return[w,a.length-w]}
+function sdPct(a){return a.length?Math.round(a.filter(function(x){return x.win}).length/a.length*100)+"%":"-"}
+function sdMonthly(rows){var o={},ks=[];rows.forEach(function(x){var d=new Date(x.d),k=d.getFullYear()+"/"+(d.getMonth()+1);if(!o[k]){o[k]=[0,0];ks.push(k)}o[k][x.win?0:1]++});
+ return ks.length?'<div style="margin:6px 0">'+ks.map(function(k){var w=o[k][0],t=w+o[k][1],p=Math.round(w/t*100);return'<div style="display:flex;align-items:center;gap:6px;font-size:12px;margin:2px 0"><span style="width:58px">'+k+'</span><span style="flex:1;background:var(--bg);border-radius:4px;height:10px"><span style="display:block;width:'+p+'%;height:10px;background:var(--ac);border-radius:4px"></span></span><span style="width:96px;text-align:right">'+w+"勝"+(t-w)+"敗 "+p+"%</span></div>"}).join("")+"</div>":""}
+function sdCmpH(rows,pn){var ts=sdTs();if(!ts)return'<div class="small" style="margin:6px 0">「使い始めた日」を設定すると、その前後で勝率を比べられます。</div>';
+ var b=rows.filter(function(x){return x.d<ts}),a=rows.filter(function(x){return x.d>=ts});
+ var pp=function(z){if(!pn)return"";var P=[];z.forEach(function(x){P=P.concat(persp(calc(x.q.m).pts,x.q.t))});if(!P.length)return"";var v=pm1(P,pn);return v.n>=8&&v["ポイント率"]!=null?Math.round(v["ポイント率"]*100)+"%":"-"};
+ var col=function(t,z){var w=sdWL(z),pt=pp(z);return'<div style="flex:1;text-align:center;background:var(--bg);border-radius:8px;padding:6px"><div class="small">'+t+'</div><div style="font-size:20px;font-weight:700">'+sdPct(z)+'</div><div class="small">'+w[0]+"勝"+w[1]+"敗（"+z.length+"試合）"+(pt?"<br>ポイント率 "+pt:"")+"</div></div>"};
+ var d="";if(a.length&&b.length){var df=Math.round((a.filter(function(x){return x.win}).length/a.length-b.filter(function(x){return x.win}).length/b.length)*100);d='<div style="text-align:center;font-size:13px;margin-top:4px;color:var(--'+(df>0?"g":df<0?"r":"sub")+')">'+(df>0?"↑ +":df<0?"↓ ":"→ ")+df+"pt"+(df>0?"（上昇）":df<0?"（下降）":"（変化なし）")+"</div>"}
+ return'<div class="row" style="gap:6px;margin:6px 0">'+col("使い始め前（"+sdStr()+"より前）",b)+col("使い始め以降",a)+"</div>"+d}
+function sdChart(rows){if(rows.length<2)return'<div class="small" style="margin:6px 0">勝率の推移：2試合以上の結果で表示されます</div>';
+ var w=300,h=90,n=rows.length,cum=[],W=0;rows.forEach(function(x,i){W+=x.win;cum.push(W/(i+1))});
+ var X=function(i){return 14+i/(n-1)*(w-28)},Y=function(v){return h-12-v*(h-26)},ts=sdTs(),mk="";
+ if(ts){var j=-1;rows.forEach(function(x,i){if(j<0&&x.d>=ts)j=i});if(j>0){var mx=(X(j-1)+X(j))/2;mk='<line x1="'+mx.toFixed(1)+'" x2="'+mx.toFixed(1)+'" y1="4" y2="'+(h-8)+'" stroke="var(--r)" stroke-dasharray="3 3"/><text x="'+(mx+3).toFixed(1)+'" y="12" font-size="9" fill="var(--r)">使い始め</text>'}}
+ return'<div style="margin:8px 0"><div style="font-size:13px"><b>累積勝率</b> <span class="small">（結果だけで算出）</span></div><svg viewBox="-34 0 334 '+h+'" style="width:100%;background:var(--bg);border-radius:8px"><line x1="14" x2="'+(w-14)+'" y1="'+Y(.5).toFixed(1)+'" y2="'+Y(.5).toFixed(1)+'" stroke="var(--sub)" stroke-dasharray="2 4"/><polyline points="'+cum.map(function(v,i){return X(i).toFixed(1)+","+Y(v).toFixed(1)}).join(" ")+'" fill="none" stroke="var(--ac)" stroke-width="2"/>'+cum.map(function(v,i){return'<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="3" fill="var(--ac)"><title>'+esc(new Date(rows[i].d).toLocaleDateString("ja-JP")+" 累積"+Math.round(v*100)+"%")+"</title></circle>"}).join("")+mk+'<text x="-30" y="'+(Y(1)+3)+'" font-size="9" fill="var(--sub)">100%</text><text x="-30" y="'+(Y(.5)+3)+'" font-size="9" fill="var(--sub)">50%</text><text x="-30" y="'+(Y(0)+3)+'" font-size="9" fill="var(--sub)">0%</text><text x="'+(w-14)+'" y="'+(h-1)+'" font-size="9" text-anchor="end" fill="var(--tx)">最新 '+Math.round(cum[n-1]*100)+"%</text></svg></div>"}
+function sdBlock(rows,pn,title){if(!rows.length)return"";return'<div onclick="event.stopPropagation()"><h3>'+title+'</h3><div class="small">対戦結果だけで出せる成績です（詳細入力がなくても表示）。</div>'+sdChart(rows)+sdMonthly(rows)+'<b style="font-size:13px">📅 使い始めた日での比較</b>'+sdCmpH(rows,pn)+"</div>"}
+function sdSetter(){var s=sdStr();return'<div class="card" onclick="event.stopPropagation()"><b>📅 このデータを使い始めた日</b><div class="small" style="margin:3px 0">スグライブで記録を取り始めた日を入れると、その前後で成績を比べ、各グラフにも線が入ります。</div><div class="row"><input type="date" id="sdIn" value="'+esc(s)+'" style="flex:1"><button class="on" onclick="sdSet(document.getElementById(\'sdIn\').value)">設定</button>'+(s?'<button onclick="sdSet(\'\')">解除</button>':"")+"</div></div>"}
+/* 選手詳細: 結果のみの推移＋前後比較 */
+var sdPd0=plDetail;plDetail=function(k,l){var h=sdPd0.apply(this,arguments);if(!h)return h;if(typeof SHARE!="undefined"&&SHARE)return h;var p=plist(l||L())[k];if(!p)return h;var blk;try{blk=sdBlock(sdRows(p.r),p.n,"📈 勝率の推移・使い始め前後")}catch(e){return h}
+ return/<\/div>$/.test(h)?h.replace(/<\/div>$/,blk+"</div>"):h+blk};
+/* 選手一覧: 勝率と前後の勝率 */
+var sdPh0=plHtml;plHtml=function(){var h=sdPh0.apply(this,arguments);try{var t=document.createElement("div");t.innerHTML=h;var o=plist(L()),ts=sdTs();
+ [].forEach.call(t.querySelectorAll(".card[data-k]"),function(c){var p=o[c.getAttribute("data-k")];if(!p)return;var rows=sdRows(p.r);if(!rows.length)return;var s="勝率 "+sdPct(rows);
+  if(ts){var b=rows.filter(function(x){return x.d<ts}),a=rows.filter(function(x){return x.d>=ts});s+="　使い始め前 "+sdPct(b)+"（"+b.length+"）→ 以降 "+sdPct(a)+"（"+a.length+"）"}
+  var sm2=c.querySelector(".small");if(sm2)sm2.insertAdjacentHTML("afterend",'<div class="small" style="color:var(--ac)">'+s+"</div>")});return t.innerHTML}catch(e){return h}};
+/* スタッツ: チーム全体の結果のみ推移 */
+var sdVs0=vStat;vStat=function(){var h=sdVs0.apply(this,arguments);if(typeof SHARE!="undefined"&&SHARE)return h;try{var rows=[];L().forEach(function(m){[0,1].forEach(function(t){if((t?m.sb:SA(m))!=OUR)return;var c=calc(m);if(c.over)rows.push({m:m,t:t})})});var rs=sdRows(rows);return sdSetter()+(rs.length?'<div class="card">'+sdBlock(rs,null,"📈 "+esc(OUR)+" 勝率の推移")+"</div>":"")+h}catch(e){return h}};
+/* 全グラフに使い始めの線 */
+var sdSp0=spark;spark=function(t,a){var h=sdSp0.apply(this,arguments);var ts=sdTs();if(!ts||!a||a.length<2)return h;var j=-1;a.forEach(function(x,i){if(j<0&&x.d>=ts)j=i});if(j<1)return h;var n=a.length,x=14+((j-1)+j)/2/(n-1)*272;
+ return h.replace("</svg>",'<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="2" y2="84" stroke="var(--r)" stroke-dasharray="3 3"/><text x="'+(x+3).toFixed(1)+'" y="20" font-size="8" fill="var(--r)">使い始め</text></svg>')};
