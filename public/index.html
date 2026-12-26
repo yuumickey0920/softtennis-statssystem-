@@ -4328,4 +4328,60 @@ function rqRow(m){if(m.rt===0||m.rt===1)return'<div class="card"><b>🏳 '+esc((
  var b=function(i){return'<button style="padding:7px 9px;font-size:13px" onclick="rqSet(\''+m.id+"',"+i+')">'+(cf==m.id+"q"+i?"もう一度で棄権確定":"🏳 "+(i?"B":"A")+"側 棄権(R)")+"</button>"};return'<div class="row" style="flex-wrap:wrap;margin:6px 0;gap:5px">'+b(0)+b(1)+"</div>"}
 var rqMb0=mbar;mbar=function(m){var h=rqMb0.apply(this,arguments);if(m&&(m.ro||m.sm)&&!(CTX&&CTX.ro)){return h+rqRow(m)}return h};
 var rqSh0=shSheet;shSheet=function(m){var h=rqSh0.apply(this,arguments);return m&&!shRo()?h+rqRow(m):h};
+
+/* ---- グラフの拡大縮小・スライド／イベント日付の表示 ---- */
+(function(){var st=document.createElement("style");st.textContent="svg.zm{touch-action:pan-y;cursor:grab}";document.head.appendChild(st)})();
+function zmWrap(h){if(h.indexOf("<svg ")<0)return h;return h.replace("<svg ",'<div style="position:relative"><svg class="zm" ').replace("</svg>",'</svg><div style="position:absolute;right:4px;top:4px;display:flex;gap:3px"><button type="button" style="padding:1px 8px;font-size:14px;min-width:0;opacity:.85" onclick="event.stopPropagation();zmBtn(this,1.6)">＋</button><button type="button" style="padding:1px 8px;font-size:14px;min-width:0;opacity:.85" onclick="event.stopPropagation();zmBtn(this,0.625)">－</button><button type="button" style="padding:1px 8px;font-size:12px;min-width:0;opacity:.85" onclick="event.stopPropagation();zmBtn(this,0)">↺</button></div></div>')}
+var zmP={};
+function zmVb(s){return s.getAttribute("viewBox").split(" ").map(Number)}
+function zmSet(s,x,y,w){if(!s._o)s._o=zmVb(s);var O=s._o;w=Math.min(O[2],Math.max(O[2]/8,w));var h=w*O[3]/O[2];x=Math.min(O[0]+O[2]-w,Math.max(O[0],x));y=Math.min(O[1]+O[3]-h,Math.max(O[1],y));s.setAttribute("viewBox",[x,y,w,h].map(function(r){return r.toFixed(1)}).join(" "))}
+function zmZoom(s,f,cx,cy){var v=zmVb(s),w=v[2]/f;zmSet(s,cx-(cx-v[0])/f*(v[2]/w*1/(v[2]/w)),cy-(cy-v[1])/f,w)}
+function zmPt(s,x,y){var r=s.getBoundingClientRect(),v=zmVb(s);return[v[0]+(x-r.left)/r.width*v[2],v[1]+(y-r.top)/r.height*v[3]]}
+function zmBtn(b,f){var s=b.parentNode.parentNode.querySelector("svg.zm");if(!s)return;if(!s._o)s._o=zmVb(s);var O=s._o;if(!f){s.setAttribute("viewBox",O.join(" "));return}var v=zmVb(s);zmZoom(s,f,v[0]+v[2]/2,v[1]+v[3]/2)}
+document.addEventListener("pointerdown",function(e){var s=e.target.closest&&e.target.closest("svg.zm");if(!s)return;zmP[e.pointerId]={s:s,x:e.clientX,y:e.clientY};try{s.setPointerCapture(e.pointerId)}catch(x){}});
+document.addEventListener("pointermove",function(e){var p=zmP[e.pointerId];if(!p)return;var s=p.s,ids=Object.keys(zmP).filter(function(k){return zmP[k].s==s});
+ if(ids.length>=2){var a=zmP[ids[0]],b=zmP[ids[1]],d0=Math.hypot(a.x-b.x,a.y-b.y);zmP[e.pointerId].x=e.clientX;zmP[e.pointerId].y=e.clientY;var d1=Math.hypot(a.x-b.x,a.y-b.y);if(d0>5&&d1>5){var c=zmPt(s,(a.x+b.x)/2,(a.y+b.y)/2);zmZoom(s,d1/d0,c[0],c[1])}e.preventDefault();return}
+ var r=s.getBoundingClientRect(),v=zmVb(s),dx=(e.clientX-p.x)/r.width*v[2],dy=(e.clientY-p.y)/r.height*v[3];p.x=e.clientX;p.y=e.clientY;zmSet(s,v[0]-dx,v[1]-dy,v[2])});
+function zmUp(e){delete zmP[e.pointerId]}
+document.addEventListener("pointerup",zmUp);document.addEventListener("pointercancel",zmUp);
+document.addEventListener("wheel",function(e){var s=e.target.closest&&e.target.closest("svg.zm");if(!s||!(e.ctrlKey||e.metaKey||e.shiftKey))return;e.preventDefault();var c=zmPt(s,e.clientX,e.clientY);zmZoom(s,e.deltaY<0?1.2:1/1.2,c[0],c[1])},{passive:false});
+document.addEventListener("dblclick",function(e){var s=e.target.closest&&e.target.closest("svg.zm");if(!s||!s._o)return;s.setAttribute("viewBox",s._o.join(" "))});
+/* spark: イベントの区切り線と日付 + ズーム */
+var zmSp0=spark;spark=function(t,a){var h=zmSp0.apply(this,arguments);if(!a||a.length<2||h.indexOf("<svg ")<0)return h;var n=a.length,X=function(i){return 14+i/(n-1)*272},ln="",lb="",lx=-99;
+ a.forEach(function(x,i){if(i&&x.d==a[i-1].d)return;var xx=X(i);ln+='<line x1="'+xx.toFixed(1)+'" x2="'+xx.toFixed(1)+'" y1="0" y2="84" stroke="var(--sub)" stroke-opacity=".25"/>';
+  if(n>14&&xx-lx>=24&&xx>40&&xx<274){lx=xx;var d=new Date(x.d);lb+='<text transform="rotate(-40 '+xx.toFixed(1)+' 88)" x="'+xx.toFixed(1)+'" y="88" font-size="8" text-anchor="end" fill="var(--sub)">'+(d.getMonth()+1)+"/"+d.getDate()+"</text>"}});
+ h=h.replace("</svg>",ln+lb+"</svg>");return zmWrap(h)};
+/* sdChart: イベント日付ラベル + ズーム */
+var zmSc0=sdChart;sdChart=function(rows){var h=zmSc0.apply(this,arguments);if(!rows||rows.length<2||h.indexOf("<svg ")<0)return h;var n=rows.length,X=function(i){return 14+i/(n-1)*272},ln="",lb="",lx=-99;
+ rows.forEach(function(x,i){if(i&&x.d==rows[i-1].d)return;var xx=X(i),d=new Date(x.d),ev=db.ev.find(function(z){return z.id==x.q.m.ev});ln+='<line x1="'+xx.toFixed(1)+'" x2="'+xx.toFixed(1)+'" y1="0" y2="78" stroke="var(--sub)" stroke-opacity=".25"/>';
+  if(xx-lx>=20){lx=xx;lb+='<text transform="rotate(-40 '+xx.toFixed(1)+' 92)" x="'+xx.toFixed(1)+'" y="92" font-size="8" text-anchor="end" fill="var(--sub)">'+esc((d.getMonth()+1)+"/"+d.getDate()+(ev?" "+String(ev.name).slice(0,8):""))+"</text>"}});
+ h=h.replace(/viewBox="-34 0 334 90"/,'viewBox="-34 0 334 150"').replace("</svg>",ln+lb+"</svg>");return zmWrap(h)};
+
+/* ---- 団体戦メンバー登録（オーダー不明でも選手詳細に団体戦の結果を出す） ---- */
+function tmRos(id){var r=null;tzMembers(id).forEach(function(m){if(!r&&m.tz.mem)r=m.tz});return r?{s:r.ms||OUR,n:r.mem||[]}:null}
+function tmSave(id,str){if(CTX&&CTX.ro)return;var ms=tzMembers(id);if(!ms.length)return;var T=tzMeta(ms),sch=T.mine?OUR:T.sa,seen={},names=String(str||"").split(/[、,，\s　\n]+/).map(function(x){return x.trim()}).filter(function(x){if(!x||seen[x])return false;seen[x]=1;return true});
+ ms.forEach(function(m){if(names.length){m.tz.mem=names;m.tz.ms=sch}else{delete m.tz.mem;delete m.tz.ms}});sv();render()}
+function tmCard(id){var ms=tzMembers(id);if(!ms.length)return"";var T=tzMeta(ms),sch=T.mine?OUR:T.sa,r=tmRos(id),nm=r?r.n:[],pool=[];try{pool=cdPPool(sch)}catch(e){}
+ return'<div class="card"><b>👥 メンバー登録</b> <span class="small">'+esc(sch)+'</span><div class="small" style="margin:3px 0">オーダーが分からなくても、出場メンバーを入れると、この団体戦の結果が各選手の詳細に出ます。名前は「、」か空白で区切ってください。</div>'+
+  '<datalist id="tmdl">'+pool.map(function(p){return'<option value="'+esc(p.n)+'">'}).join("")+'</datalist>'+
+  '<input id="tmin" list="tmdl" placeholder="例: 山田、佐藤、鈴木" value="'+esc(nm.join("、"))+'" style="width:100%">'+
+  '<div class="row" style="margin-top:6px"><button class="on" onclick="tmSave(\''+id+'\',document.getElementById(\'tmin\').value)">登録</button></div></div>'}
+var tmPg0=tzPage;tzPage=function(id){var h=tmPg0.apply(this,arguments);return h?h+tmCard(id):h};
+/* 結果だけで記録するフォームにもメンバー欄 */
+var tmTf0=trForm;trForm=function(){var h=tmTf0.apply(this,arguments);return h.replace("<h3>性別</h3>","<h3>出場メンバー（任意・オーダー不明でOK）</h3>"+inp("tzmem","例: 山田、佐藤、鈴木（自チーム側）")+"<h3>性別</h3>")};
+var tmTg0=trGo;trGo=function(){var mem=String(fm.tzmem||"");var r=tmTg0.apply(this,arguments);if(mem&&tzv)tmSave(tzv,mem);return r};
+/* 選手の団体戦結果 */
+function tmRows(p){var ids={},out=[];db.ms.filter(GF).forEach(function(m){if(m.tz)ids[m.tz.id]=1});
+ Object.keys(ids).forEach(function(id){var ms=tzMembers(id),S=tzState(id);if(!S||!S.decided&&!S.finished)return;var T=S.T,ro=tmRos(id),inR=ro&&trSame(ro.s,p.s)&&ro.n.indexOf(p.n)>=0,
+  played=ms.some(function(m){return[[m.a,SA(m)],[m.b,m.sb]].some(function(z){return z[0].indexOf(p.n)>=0&&trSame(z[1],p.s)})});if(!inR&&!played)return;
+  var left=trSame(T.sa,p.s)||!trSame(T.sb,p.s),my=left?S.wA:S.wB,op=left?S.wB:S.wA,win=S.winner==(left?1:2);
+  out.push({id:id,d:mDate(ms[0]),ev:(db.ev.find(function(z){return z.id==ms[0].ev})||{}).name||"",opp:left?T.sb:T.sa,rd:[T.st,T.rd].filter(Boolean).join(" "),my:my,op:op,win:win,ord:!!played})});
+ return out.sort(function(a,b){return b.d-a.d})}
+function tmBlock(p){var r=tmRows(p);if(!r.length)return"";var w=r.filter(function(x){return x.win}).length;
+ return'<div onclick="event.stopPropagation()"><h3>🤝 団体戦の結果 <span class="small">'+w+"勝"+(r.length-w)+"敗（チームの勝敗）</span></h3>"+r.map(function(x){return'<div style="display:flex;justify-content:space-between;gap:6px;font-size:13px;padding:5px 0;border-bottom:1px solid var(--bg)"><span>'+esc(new Date(x.d).toLocaleDateString("ja-JP",{month:"numeric",day:"numeric"}))+" "+esc(x.ev)+" vs "+esc(x.opp)+(x.rd?'<span class="small"> '+esc(x.rd)+"</span>":"")+'</span><b style="white-space:nowrap;color:var(--'+(x.win?"g":"r")+')">'+(x.win?"勝 ":"負 ")+x.my+"-"+x.op+"</b></div>"}).join("")+'<div class="small">個人の勝敗はオーダー入力のある対戦だけ集計されます。</div></div>'}
+var tmPd0=plDetail;plDetail=function(k,l){var h=tmPd0.apply(this,arguments);if(!h||(typeof SHARE!="undefined"&&SHARE))return h;try{var p=plist(l||L())[k];if(!p)return h;var b=tmBlock(p);return!b?h:/<\/div>$/.test(h)?h.replace(/<\/div>$/,b+"</div>"):h+b}catch(e){return h}};
+/* メンバー登録した選手を、記録がなくても一覧に出す */
+var tmPl0=plist;plist=function(l){var o=tmPl0.apply(this,arguments);try{var seen={};l.forEach(function(m){if(!m.tz||seen[m.tz.id])return;seen[m.tz.id]=1;var r=tmRos(m.tz.id);if(!r)return;r.n.forEach(function(n){var k=AL(r.s+"|"+n);if(!o[k])o[k]={k:k,n:n,s:k.slice(0,k.indexOf("|")),r:[],old:[]}})})}catch(e){}return o};
+/* 一覧カードに団体戦の勝敗 */
+var tmPh0=plHtml;plHtml=function(){var h=tmPh0.apply(this,arguments);try{var t=document.createElement("div");t.innerHTML=h;var o=plist(L());[].forEach.call(t.querySelectorAll(".card[data-k]"),function(c){var p=o[c.getAttribute("data-k")];if(!p)return;var r=tmRows(p);if(!r.length)return;var w=r.filter(function(x){return x.win}).length,sm2=c.querySelector(".small");if(sm2)sm2.insertAdjacentHTML("afterend",'<div class="small">🤝 団体戦 '+r.length+"試合 "+w+"勝"+(r.length-w)+"敗</div>")});return t.innerHTML}catch(e){return h}};
 </script></body></html>
